@@ -5,7 +5,7 @@
 
 ## Автоматически (Э9, 2026-12-06, Красноярск UTC+7)
 
-Полный E2E-набор (`frontend/e2e`, 83 теста) в трёх движках Playwright 1.65.2 против
+Полный E2E-набор (`frontend/e2e`, 98 тестов на конец Э9; в первом прогоне — 83) в трёх движках Playwright 1.65.2 против
 прод-сборки (`npm run build:e2e`, `serve-dist` с той же CSP, что Caddy):
 
 ```bash
@@ -16,18 +16,22 @@ GP_LIVE_HIBP=1 PW_CHANNEL=chrome PW_BROWSERS=chromium,firefox,webkit npx playwri
 
 | Движок | Версия | E2E | Живой HIBP |
 |---|---|---|---|
-| Google Chrome (headless, SwiftShader) | 156.0.8078.47 | 83/83 | 200, найдено > 0 |
-| Firefox (Playwright build) | 159.0 | 83/83 | 200, найдено > 0 |
-| WebKit (Playwright build, движок Safari) | 27.2 | 83/83 | 200, найдено > 0 |
+| Google Chrome (headless, SwiftShader) | 156.0.8078.47 | 97 passed, 1 skipped (живой HIBP) | 200, найдено > 0 |
+| Firefox (Playwright build) | 159.0 | 89 passed, 9 skipped | 200, найдено > 0 |
+| WebKit (Playwright build, движок Safari) | 27.2 | 93 passed, 5 skipped | 200, найдено > 0 |
 
-Итог: 249 passed, 3 skipped (живой HIBP пропускается без `GP_LIVE_HIBP=1`).
+Итог финального прогона Э9: 279 passed, 15 skipped, 0 failed. Пропуски: живой HIBP без
+`GP_LIVE_HIBP=1` (×3); замеры `perf`/`memory` — только Chromium (CDP, longtask); в Firefox — axe на
+`/s/:id` и в интерактивных состояниях (вкладка Playwright Firefox падает под axe; `a11y-manual.md`).
 
 Особенности движков в тестах:
 - Буфер обмена: Playwright выдаёт `clipboard-read` только Chromium. В Firefox/WebKit тест
   запоминает последнее `writeText` (`e2e/fixtures/clipboard.ts`) — проверяется поведение
   приложения, **не** системный буфер и не автоочистка (ПР-10.3 — вручную, ниже).
-- До гидратации у пререндеренного HTML нет обработчиков: тесты, которые сразу кликают,
-  ждут `html[data-hydrated="1"]`. Окно — загрузка чанка текущей страницы (обычно десятки мс).
+- До гидратации у пререндеренного HTML нет обработчиков: `page.goto` в фикстуре
+  `e2e/fixtures/base.ts` ждёт `html[data-hydrated="1"]`. Окно — загрузка чанка текущей страницы
+  (обычно десятки мс); клик в это окно теряется — известное ограничение пререндера, проверить на
+  медленном устройстве (`devices.md`).
 
 ## Ожидает реальных устройств
 
