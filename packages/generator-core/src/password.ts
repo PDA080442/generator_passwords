@@ -4,6 +4,9 @@ import { log2BigInt, strengthLevel, type Estimate, type Generated } from './entr
 import { ConstraintTooStrictError, InvalidOptionsError } from './errors';
 import { LIMITS, assertIntInRange } from './limits';
 import { Random, type RandomSource } from './rng';
+import { LAYOUT_SAFE_CHARS } from './layout';
+
+const LAYOUT_SAFE = new Set(LAYOUT_SAFE_CHARS);
 
 /** Ограничения правил сайта (ФТ-11; заполняются парсером правил в Э2.7). */
 export interface SiteConstraints {
@@ -29,7 +32,7 @@ export interface PasswordOptions {
   excludeAmbiguous: boolean;
   /** Пользовательский список исключаемых символов (ФТ-05.2). */
   excludeChars: string;
-  /** Только символы, общие для RU/EN раскладок (ФТ-17) — требует модуля `layout` (Э2.8). */
+  /** Только символы, одинаковые на RU/EN раскладках (ФТ-17.3, `LAYOUT_SAFE_CHARS`). */
   layoutSafe?: boolean;
   constraints?: SiteConstraints;
 }
@@ -73,12 +76,6 @@ function buildPlan(o: PasswordOptions): Plan {
       max: LIMITS.sets.max,
     });
   }
-  if (o.layoutSafe) {
-    throw new InvalidOptionsError(
-      'layout-safe-unavailable',
-      'layoutSafe requires the layout module (not implemented yet)',
-    );
-  }
   const c = o.constraints ?? {};
   if (
     (c.minLength !== undefined && length < c.minLength) ||
@@ -98,6 +95,7 @@ function buildPlan(o: PasswordOptions): Plan {
 
   const keep = (ch: string): boolean => {
     if (excluded.has(ch)) return false;
+    if (o.layoutSafe && !LAYOUT_SAFE.has(ch)) return false;
     if (c.noSpaces && RE_SPACE.test(ch)) return false;
     if (c.asciiOnly) {
       const cp = ch.codePointAt(0) as number;
@@ -152,6 +150,7 @@ function buildPlan(o: PasswordOptions): Plan {
   const contributions = [`pool:${pool.length}`, `length:${length}`];
   if (o.requireEachSet) contributions.push(`require-each-set:${filteredSets.length}`);
   if (o.excludeAmbiguous) contributions.push('exclude-ambiguous');
+  if (o.layoutSafe) contributions.push('layout-safe');
   if (excluded.size > 0) contributions.push(`excluded:${excluded.size}`);
   if (c.required?.length) contributions.push(`site-required:${c.required.length}`);
   if (maxConsecutive !== undefined) contributions.push(`max-consecutive:${maxConsecutive}`);

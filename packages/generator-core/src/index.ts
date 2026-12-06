@@ -69,3 +69,37 @@ export {
   type SubtleLike,
   type HibpDeps,
 } from './hibp';
+export {
+  convertLayout,
+  convertLayoutChars,
+  detectLayout,
+  LAYOUT_SAFE_CHARS,
+  type LayoutId,
+  type ConvertedChar,
+} from './layout';
+export { WIN_RU_US, type KeyChars } from '../data/layouts/win-ru-us';
+export { parseRulesText, parsePasswordRules, type ParsedRules, type RuleField } from './rules';
+export {
+  parseTemplate,
+  estimateTemplate,
+  generateFromTemplate,
+  TemplateError,
+  type TemplateOptions,
+  type TemplateToken,
+} from './template';
+export {
+  wifiQrString,
+  escapeWifi,
+  isValidWpaPassphrase,
+  type WifiConfig,
+  type WifiSecurity,
+} from './wifi';
+export { dictate, dictateChar, dictationTable, type DictationItem } from './dictation';
+export {
+  checkPassword,
+  CHECK_ANALYZE_MAX,
+  type CheckResult,
+  type CheckMatch,
+  type WeaknessReason,
+} from './check';
+export { PRESETS, type Preset, type PasswordPreset, type PinPreset } from '../data/presets';
