@@ -1,0 +1,107 @@
+[
+  {
+    "name": "@fontsource/jetbrains-mono",
+    "version": "5.3.1",
+    "license": "OFL-1.1"
+  },
+  {
+    "name": "@fontsource/onest",
+    "version": "5.3.2",
+    "license": "OFL-1.1"
+  },
+  {
+    "name": "@fontsource/tektur",
+    "version": "5.3.0",
+    "license": "OFL-1.1"
+  },
+  {
+    "name": "@remix-run/route-pattern",
+    "version": "0.22.1",
+    "license": "MIT"
+  },
+  {
+    "name": "@xmldom/xmldom",
+    "version": "0.8.15",
+    "license": "MIT"
+  },
+  {
+    "name": "colord",
+    "version": "2.14.1",
+    "license": "MIT"
+  },
+  {
+    "name": "cookie-es",
+    "version": "3.1.1",
+    "license": "MIT"
+  },
+  {
+    "name": "earcut",
+    "version": "3.2.4",
+    "license": "ISC"
+  },
+  {
+    "name": "eventemitter3",
+    "version": "5.0.4",
+    "license": "MIT"
+  },
+  {
+    "name": "gifuct-js",
+    "version": "2.1.2",
+    "license": "MIT"
+  },
+  {
+    "name": "ismobilejs",
+    "version": "1.1.1",
+    "license": "MIT"
+  },
+  {
+    "name": "js-binary-schema-parser",
+    "version": "2.0.3",
+    "license": "MIT"
+  },
+  {
+    "name": "parse-svg-path",
+    "version": "0.2.0",
+    "license": "MIT"
+  },
+  {
+    "name": "pixi.js",
+    "version": "8.23.0",
+    "license": "MIT"
+  },
+  {
+    "name": "qrcode-generator",
+    "version": "2.0.4",
+    "license": "MIT"
+  },
+  {
+    "name": "react",
+    "version": "19.3.1",
+    "license": "MIT"
+  },
+  {
+    "name": "react-dom",
+    "version": "19.3.1",
+    "license": "MIT"
+  },
+  {
+    "name": "react-router",
+    "version": "8.5.3",
+    "license": "MIT"
+  },
+  {
+    "name": "scheduler",
+    "version": "0.28.0",
+    "license": "MIT"
+  },
+  {
+    "name": "three",
+    "version": "0.187.0",
+    "license": "MIT"
+  },
+  {
+    "name": "tiny-lru",
+    "version": "11.4.7",
+    "license": "BSD-3-Clause"
+  }
+]

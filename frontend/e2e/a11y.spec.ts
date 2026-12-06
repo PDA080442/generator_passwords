@@ -13,6 +13,9 @@ const PATHS = [
   '/site-rules',
   '/en/',
   '/how-it-works',
+  '/dictionaries',
+  '/privacy',
+  '/en/licenses',
   '/definitely-not-a-page',
 ];
 

@@ -471,65 +471,190 @@ export const en: Record<MessageKey, string> = {
   'error.no-subtle': 'The browser does not support WebCrypto.',
   'info.howItWorks.local.h': 'Where the password is created',
   'info.howItWorks.local.p':
-    'Passwords, passphrases and PINs are generated in your browser. The server delivers the page and never receives generated values. Exceptions only on your request: the leak check (5 hash characters) and one-time links (ciphertext).',
+    'Passwords, passphrases and PINs are generated in your browser and live only in the tab’s memory. The server delivers the page and does not receive generated values.\nThere are two exceptions, both only when you press the button:\n- leak check: the first 5 characters of the SHA-1 hash are sent, and the service sees your IP address;\n- one-time link: the server receives ciphertext, the key stays with you.',
+  'info.howItWorks.verify.h': 'Check it yourself',
+  'info.howItWorks.verify.p':
+    'Don’t take our word for it; check in your browser’s developer tools:\n- open DevTools (F12) → the Network tab and clear the list;\n- generate and copy a few passwords;\n- there are no requests carrying the password, because generation does not use the network;\n- press “Check in leaks”: one request to api.pwnedpasswords.com appears, with only 5 hash characters in its address;\n- in the Application tab → Local Storage there are settings only.',
+  'info.howItWorks.code.h': 'Open source',
+  'info.howItWorks.code.p':
+    'The site’s source code is open: [GitHub repository](https://github.com/PDA080442/generator_passwords). Every statement on this page is linked to an automated test: [list of checks](https://github.com/PDA080442/generator_passwords/blob/main/docs/how-it-works-evidence.md).',
   'info.howItWorks.random.h': 'Randomness source',
   'info.howItWorks.random.p':
-    'We use crypto.getRandomValues, the browser’s cryptographic generator. Characters are chosen uniformly using rejection sampling, without modulo bias.',
+    'We use crypto.getRandomValues, the browser’s cryptographic generator. Characters are chosen uniformly using rejection sampling, without modulo bias. Math.random is banned in the code by a lint check.',
   'info.howItWorks.entropy.h': 'Entropy',
   'info.howItWorks.entropy.p':
-    'Entropy is log₂ of the number of equally likely results for the current settings. Constraints (each set, site rules) are counted exactly; if that is too complex, a lower bound is shown.',
-  'info.howItWorks.scenarios.h': 'Guessing scenarios',
+    'Entropy is log₂ of the number of equally likely results for the current settings. Constraints (each set, site rules) are counted exactly; if that is too complex, a labelled lower bound is shown. A password you typed yourself has no exact entropy; the check shows a pattern-based estimate.',
+  'info.howItWorks.scenarios.h': 'Limits of the guessing-time estimate',
   'info.howItWorks.scenarios.p':
-    'Guessing time is computed for four attack rates, from rate-limited online login to a fast hash on GPUs. It is an estimate under the stated assumptions, not a guarantee.',
-  'info.howItWorks.clipboard.h': 'Clipboard',
+    'Guessing time is computed for four attack rates, from rate-limited online login to a fast hash on GPUs. It is an estimate under the stated assumptions, not a guarantee:\n- the real rate depends on how the service stores passwords;\n- the estimate holds only for a random password from this page; a manually edited password is rated differently;\n- a leak or password reuse makes any estimate meaningless.',
+  'info.howItWorks.ritual.h': 'The “entropy ritual”',
+  'info.howItWorks.ritual.p':
+    'The ritual is optional extra mixing. The base is the browser’s cryptographic generator. The strength estimate does not change because of the gesture.\n- What it does: pointer movements or touches are hashed (SHA-256) in the tab’s memory, and the result is mixed (XOR) into the crypto.getRandomValues stream.\n- What it does not do: it does not replace the browser generator, does not change entropy or guessing time, and sends or stores nothing. You can skip it.',
+  'info.howItWorks.scenes.h': 'Animations',
+  'info.howItWorks.scenes.p':
+    'The lock scene and animations receive numbers only (length, entropy, level); the password itself is never passed to them or drawn on the canvas. Effects can be turned off; with reduced motion enabled in your system the scene is static.',
+  'info.howItWorks.clipboard.h': 'Clipboard clearing limits',
   'info.howItWorks.clipboard.p':
-    'After copying, the site tries to clear the clipboard after the chosen time (60 s by default), and only if it still holds the copied password. The browser may not allow reading the clipboard; then clear it manually.',
+    'After copying, the site tries to clear the clipboard after the chosen time (60 s by default), and only if it still holds the copied password. Limits:\n- the browser may deny reading the clipboard; then the site leaves it alone and offers manual clearing;\n- clipboard managers and cross-device sync may keep a copy earlier;\n- if you close the tab before the timer, nothing is cleared.',
   'info.howItWorks.storage.h': 'What is stored in the browser',
   'info.howItWorks.storage.p':
-    'localStorage holds settings only (length, sets, theme). Passwords are never written there. History lives only in the tab’s memory, and only if you turn it on.',
+    'localStorage holds settings only (length, sets, theme, clipboard timer). Passwords are never written there and never appear in the page address or tab title. History lives only in the tab’s memory, and only if you turn it on. The “Reset all site data” button deletes the settings.',
   'info.howItWorks.share.h': 'One-time links',
   'info.howItWorks.share.p':
-    'The secret is encrypted in the browser with AES-256-GCM. The server receives ciphertext and a lifetime; the key sits in the link fragment after # (the browser does not send it) or is sent separately by you.',
+    'The secret is encrypted in the browser with AES-256-GCM. The server receives ciphertext and a lifetime; the key sits in the link fragment after # (the browser does not send it to the server) or is sent separately by you. After reading or expiry the ciphertext is deleted. Anyone who gets the whole link can open it, so send it over a trusted channel.',
   'info.howItWorks.hibp.h': 'Leak check',
   'info.howItWorks.hibp.p':
-    'We use the Have I Been Pwned k-anonymity model: the first 5 SHA-1 characters are sent, the response is padded, and matching happens in the browser.',
-  'info.dictionaries.en.h': 'English dictionary',
+    'We use the Have I Been Pwned k-anonymity model: the browser computes SHA-1, sends the first 5 hash characters, the response is padded (Add-Padding), and matching happens in the browser. The service sees your IP address and that prefix. The request is sent only when you press the button.',
+  'info.howItWorks.never.h': 'What the site does not do',
+  'info.howItWorks.never.p':
+    '- it does not generate passwords on the server and has no API address that accepts a plaintext password;\n- it does not put the password into localStorage, cookies, the page address, logs, analytics or error reports;\n- it loads no third-party scripts, fonts or trackers;\n- it cannot protect you from malicious browser extensions or an infected device; that is beyond what a website can do.',
+  'info.dictionaries.en.h': 'English passphrase dictionary',
   'info.dictionaries.en.p':
-    'EFF Large Wordlist (Electronic Frontier Foundation), licensed CC BY 3.0 US. Four hyphenated words were removed from the 7776 so the separator splits words unambiguously; 7772 words remain, ≈12.92 bits per word.',
-  'info.dictionaries.ru.h': 'Russian dictionary',
+    'EFF Large Wordlist (Electronic Frontier Foundation), licensed CC BY 3.0 US, [eff.org/dice](https://www.eff.org/dice). Four hyphenated words were removed from the 7776 so the separator splits words unambiguously; 7772 words remain, ≈12.92 bits per word. Licence confirmed on 2026-12-06.',
+  'info.dictionaries.ru.h': 'Russian passphrase dictionary',
   'info.dictionaries.ru.p':
-    'The Russian dictionary is not connected: it needs a frequency word list with a licence that allows redistribution. Choosing a source awaits the owner’s decision (О-03).',
-  'info.dictionaries.check.h': 'Lists for the password check',
-  'info.dictionaries.check.p':
-    'The password check uses a small built-in list of common passwords and words. Full lists will be added after choosing sources with suitable licences (О-07).',
-  'info.privacy.draft.h': 'Document status',
-  'info.privacy.draft.p': 'This is a draft policy. A legal review is a separate step.',
+    'The Russian dictionary is not connected yet: it needs a frequency word list with a licence that allows redistribution. Choosing a source awaits the owner’s decision (О-03). Until then, choose the English dictionary.\nThe cleaning criteria are already written down ([ru-cleaning.md](https://github.com/PDA080442/generator_passwords/blob/main/docs/dictionaries/ru-cleaning.md)):\n- letters а–я and ё only, 3–9 letters, base forms, no duplicates after ё → е;\n- rude, offensive and controversial words are excluded (obscenities, insults, ethnic and religious labels, drugs, violence, sexual vocabulary, serious diseases);\n- when in doubt, the word is excluded;\n- an automatic CI check uses a filter list; the excluded words themselves are not published.',
+  'info.dictionaries.lists.h': 'Lists for the password and PIN checks',
+  'info.dictionaries.lists.p':
+    '- Common passwords: 9,916 entries from Mark Burnett’s “10 million passwords” list (the author released the dataset to the public domain; the file comes from the SecLists collection, MIT licence), pinned version, retrieved on 2026-12-06.\n- Common PINs: the 100 most frequent four-digit passwords from the same dataset; the “no weak ones” option excludes them.\n- Plus a small hand-made project list, including popular Russian passwords and words (76 and 53 entries).\nThe choice of sources is a proposal awaiting the owner’s decision (О-07).',
+  'info.dictionaries.layouts.h': 'Keyboard layout table',
+  'info.dictionaries.layouts.p':
+    'RU ↔ EN conversion uses the Windows “Russian” (ЙЦУКЕН) ↔ “US” (QWERTY) table, 47 keys. On 2026-12-06 it was checked against the xkeyboard-config 2.42 layout data with no differences. The macOS layout differs in the number row; checks on real devices are still ahead.',
+  'info.dictionaries.dictation.h': 'Dictation table',
+  'info.dictionaries.dictation.p':
+    'Every character of the standard sets has one unambiguous name in Russian and English (“capital B”, “digit zero”, “hyphen”). The table was made by the project; listening tests are a separate step.',
+  'info.privacy.draft.h': 'Document status: draft',
+  'info.privacy.draft.p':
+    'This is a draft, not the effective version of the policy. The operator’s legal form and the person responsible for data processing have not been decided yet (О-14), and no operator contact has been assigned (О-12). A lawyer will review the final version before launch. Below is a factual description of the data the site processes.',
   'info.privacy.nothing.h': 'Generated values',
   'info.privacy.nothing.p':
-    'Generated passwords, passphrases and PINs are not sent to the server and do not end up in the page address, logs or analytics.',
-  'info.privacy.storage.h': 'Browser storage',
+    'Generated passwords, passphrases and PINs, as well as a password you check, are not sent to the server and do not end up in the page address, logs or analytics. The exceptions you trigger with a button are described below: the leak check and one-time links.',
+  'info.privacy.storage.h': 'Browser storage and cookies',
   'info.privacy.storage.p':
-    'Only settings are kept in localStorage. The “Reset all site data” button deletes them. The site does not use cookies.',
+    'Only settings (length, sets, theme, clipboard timer, dictation speed) are kept in localStorage. They stay on your device; the “Reset all site data” button deletes them. The site does not use cookies.',
   'info.privacy.hibp.h': 'Leak check',
   'info.privacy.hibp.p':
-    'On your request the browser contacts api.pwnedpasswords.com: the service sees your IP address and 5 characters of the password hash.',
+    'On your request the browser contacts api.pwnedpasswords.com (the Have I Been Pwned service): the service sees your IP address and 5 characters of the password’s SHA-1 hash. The purpose is to tell you whether the password appeared in leaks. Our server is not involved in this request.',
   'info.privacy.share.h': 'One-time links',
   'info.privacy.share.p':
-    'The server stores the ciphertext, IV, lifetime and a burn-after-reading flag. It never receives the key or the plaintext.',
-  'info.privacy.logs.h': 'Server logs',
+    'The server stores an identifier, the ciphertext, IV, lifetime, a burn-after-reading flag and creation/opening times. It never receives the key or the plaintext; the creator’s IP address is not stored in the database. The ciphertext is deleted after reading or on expiry (no later than the chosen lifetime).',
+  'info.privacy.logs.h': 'Technical logs',
   'info.privacy.logs.p':
-    'The web server keeps technical request logs (page address without the # fragment, time, status). Their contents and retention will be described in the final version.',
+    'The web server and the application keep technical logs: method, page path without parameters and without the # fragment, status code, time. Rate-limit counters keyed by IP address protect against brute force and live for at most a day. How the web server logs handle IP addresses, truncation and retention (target: 7–30 days) will be fixed after the hosting is chosen.',
+  'info.privacy.analytics.h': 'Analytics',
+  'info.privacy.analytics.p':
+    'There are no third-party trackers. If self-hosted analytics is added, it will use no cookies, no persistent identifiers and no IP addresses, only anonymous events from an approved list. The tool has not been chosen yet (О-04).',
+  'info.privacy.rights.h': 'Your rights and contact',
+  'info.privacy.rights.p':
+    'The site requires no registration and does not ask for your name, email or phone. You delete the settings in your browser yourself with the “Reset all site data” button. How to contact the operator will be stated in the final version (О-12, О-14). Security issues can be reported privately via GitHub; see [SECURITY.md](https://github.com/PDA080442/generator_passwords/blob/main/SECURITY.md).',
   'info.licenses.code.h': 'Site code',
-  'info.licenses.code.p': 'The source code is distributed under the MIT licence.',
-  'info.licenses.eff.h': 'EFF wordlist',
-  'info.licenses.eff.p':
-    'EFF Large Wordlist © Electronic Frontier Foundation, CC BY 3.0 US (https://www.eff.org/dice). Change: 4 hyphenated words removed.',
-  'info.licenses.fonts.h': 'Fonts',
-  'info.licenses.fonts.p':
-    'Tektur, Onest and JetBrains Mono, SIL Open Font License 1.1; the files are served from this site.',
-  'info.licenses.qr.h': 'QR codes',
-  'info.licenses.qr.p': 'qrcode-generator © Kazuhiko Arase, MIT licence.',
-  'info.licenses.libs.h': 'Libraries',
+  'info.licenses.code.p':
+    'The source code is distributed under the MIT licence: [LICENSE](https://github.com/PDA080442/generator_passwords/blob/main/LICENSE).',
+  'info.licenses.data.h': 'Dictionaries and lists',
+  'info.licenses.data.p':
+    '- EFF Large Wordlist © Electronic Frontier Foundation, CC BY 3.0 US ([eff.org/dice](https://www.eff.org/dice)). Change: 4 hyphenated words removed.\n- “10 million passwords” list © Mark Burnett, released by the author to the public domain; files from the SecLists collection (© Daniel Miessler and contributors, MIT, [github.com/danielmiessler/SecLists](https://github.com/danielmiessler/SecLists)). Changes: lowercased, duplicates removed, 4-digit PINs selected.',
+  'info.licenses.libs.h': 'Libraries and fonts in the browser',
   'info.licenses.libs.p':
-    'React, React Router, three.js, PixiJS (MIT) and other dependencies; the full list is in the repository’s THIRD_PARTY_LICENSES.',
+    'The table below is built automatically from the build’s dependency tree and checked in CI against [THIRD_PARTY_LICENSES](https://github.com/PDA080442/generator_passwords/blob/main/THIRD_PARTY_LICENSES.md). Fonts are served from this site. Development tools are not part of the build.',
+  'info.licenses.table': 'Client build components',
+  'info.licenses.col.name': 'Package',
+  'info.licenses.col.version': 'Version',
+  'info.licenses.col.license': 'Licence',
+  'info.draftBadge': 'Draft',
+  'desc.home':
+    'Random password generator that runs in your browser: length, character sets, site rules, exact entropy and guessing time. The password is not sent to a server.',
+  'desc.passphrase':
+    'Passphrases from the EFF wordlist: word count, separator, case and extras with exact entropy. Generated in your browser.',
+  'desc.pin':
+    'A random PIN of the length you need, excluding weak combinations (repeats, runs, years, common PINs).',
+  'desc.template':
+    'Template passwords (word, digit, symbol) and presets for Wi-Fi, Cisco IOS XE and Active Directory with links to documentation.',
+  'desc.check':
+    'Check your own password in the browser: common passwords, dictionary words, dates, keyboard walks and a leak check using 5 hash characters.',
+  'desc.wifi':
+    'Wi-Fi QR card: the network name and password are encoded into a QR code right in the browser; print or download SVG.',
+  'desc.share':
+    'One-time secret link: AES-256-GCM encryption in the browser, the key in the link fragment, deletion after reading.',
+  'desc.secureLinkOpen': 'Opening a one-time link: decryption in the browser.',
+  'desc.siteRules':
+    'Website password rules: paste a site’s requirements as text or a passwordrules attribute and the generator follows them.',
+  'desc.howItWorks':
+    'How the generator works: where passwords are created, randomness, entropy, the leak check, one-time links and how to verify it yourself.',
+  'desc.dictionaries':
+    'Sources, sizes, licences and dates of dictionaries and lists: EFF Large Wordlist, common passwords and PINs, layout and dictation tables.',
+  'desc.privacy':
+    'Draft data policy: what is stored in the browser and what the server and the external leak-check service see.',
+  'desc.licenses': 'Licences of the site code, dictionaries, fonts and client-side libraries.',
+  'desc.notFound': 'Page not found.',
+  'guide.how': 'How to use',
+  'guide.faq': 'Questions and answers',
+  'guide.home.how':
+    '- Choose the length and character sets.\n- If the site has password requirements, paste them on the “Site rules” page.\n- Copy the password; the clipboard is cleared after the chosen time if the browser allows it.\n- Save the password in a password manager.',
+  'guide.home.q1': 'What length should I choose?',
+  'guide.home.a1':
+    'Use the entropy and scenarios below the result. For important accounts around 80 bits or more is reasonable; with a password manager length costs almost nothing.',
+  'guide.home.q2': 'Is the password sent to a server?',
+  'guide.home.a2':
+    'No. Generation runs in the browser. The network is used only when you press a button: the leak check (5 hash characters) and one-time links (ciphertext). Details: [How it works](/how-it-works).',
+  'guide.home.q3': 'What does “one from each set” mean?',
+  'guide.home.a3':
+    'The password must contain at least one character from each selected set. This slightly reduces the number of options; entropy is recalculated exactly.',
+  'guide.passphrase.how':
+    '- Choose the number of words and a separator.\n- Add a digit or a symbol if needed; their contribution to entropy is shown separately.\n- Memorise the phrase or save it in a password manager.',
+  'guide.passphrase.q1': 'Why a passphrase instead of a password?',
+  'guide.passphrase.a1':
+    'A phrase of random words is easier to remember and type at the same entropy. Each EFF word adds ≈12.9 bits.',
+  'guide.passphrase.q2': 'Are there Russian words?',
+  'guide.passphrase.a2':
+    'Not yet: the Russian dictionary will be added after choosing a source with a suitable licence. See [About dictionaries](/dictionaries).',
+  'guide.passphrase.q3': 'Does a capitalised first letter make the phrase stronger?',
+  'guide.passphrase.a3':
+    'No, that styling is predictable and adds no entropy, as the hint shows. Random case or a random digit in a random position does add entropy.',
+  'guide.pin.how':
+    '- Choose the PIN length.\n- Keep weak combinations excluded.\n- Do not reuse one PIN across cards and devices.',
+  'guide.pin.q1': 'Which PINs count as weak?',
+  'guide.pin.a1':
+    'All-same digits, runs like 1234 or 9876, and for 4 digits the years 1900–2099 and the 100 most common PINs from an open dataset. The number of excluded options is shown next to the entropy.',
+  'guide.pin.q2': 'Does excluding weak PINs make it predictable?',
+  'guide.pin.a2':
+    'Only a small share of options is excluded and entropy is recalculated exactly. In return, the PIN will not be among the first guesses.',
+  'guide.template.how':
+    '- Pick a preset or write a template: W is a word, d a digit, s a symbol, l/u a letter.\n- Check the preset’s constraints and its documentation link.\n- You can change the settings after applying a preset.',
+  'guide.template.q1': 'Where do the presets come from?',
+  'guide.template.a1':
+    'From official documentation: Microsoft (Wi-Fi WPA2/WPA3, Active Directory) and Cisco (IOS XE 17.9). Each preset shows a link and a verification date.',
+  'guide.template.q2': 'Why are there no presets for banks or Gosuslugi?',
+  'guide.template.a2':
+    'We add a preset only with a confirmed official source. You can paste a specific site’s requirements on the [Site rules](/site-rules) page.',
+  'guide.check.how':
+    '- Paste the password; the analysis runs in the browser.\n- Review the reasons: common passwords, words, dates, keyboard walks.\n- Optionally press the leak check; only 5 hash characters are sent.',
+  'guide.check.q1': 'Why is the estimate lower than the generator’s?',
+  'guide.check.a1':
+    'A human-made password has no exact entropy: the check looks for patterns attackers try first and gives a conservative estimate.',
+  'guide.check.q2': 'Does “not found in leaks” mean the password is good?',
+  'guide.check.a2':
+    'No. It only means it is not in Have I Been Pwned’s known leak databases. A weak password may still be absent there.',
+  'guide.wifi.how':
+    '- Enter the network name and choose the security type.\n- Generate a password or enter your own.\n- Print the card or download SVG; the QR code is built in the browser.',
+  'guide.wifi.q1': 'Is it safe to put the QR on a wall?',
+  'guide.wifi.a1':
+    'The QR contains the network password in plain form: anyone who sees it can connect. A separate guest network is better for visitors.',
+  'guide.wifi.q2': 'Which characters are allowed in a Wi-Fi password?',
+  'guide.wifi.a2':
+    'For WPA2/WPA3-Personal, 8 to 63 printable ASCII characters. Some devices make certain symbols hard to type, so the Wi-Fi preset limits them.',
+  'guide.share.how':
+    '- Paste the secret and choose a lifetime.\n- Create the link; encryption happens in the browser.\n- Send the link to the recipient; the key can be sent separately over another channel.',
+  'guide.share.q1': 'What does the server see?',
+  'guide.share.a1':
+    'Only the ciphertext, lifetime and service marks. The key is in the link fragment after #, which the browser does not send to the server.',
+  'guide.share.q2': 'What if the link is intercepted?',
+  'guide.share.a2':
+    'A link with the key opens the secret once. If someone else opened it, the recipient will see that it was already used. For important secrets, send the key separately.',
+  'guide.siteRules.how':
+    '- Copy the password requirements from the site’s sign-up page.\n- Paste the text or the passwordrules attribute; parsing runs in the browser.\n- Review the recognised rules and go to the generator.',
+  'guide.siteRules.q1': 'Why are there no ready rules for popular services?',
+  'guide.siteRules.a1':
+    'Each rule card must rely on an official source with a verification date. Until such cards are verified we do not publish them rather than make them up.',
+  'guide.siteRules.q2': 'Is the requirements text sent anywhere?',
+  'guide.siteRules.a2': 'No, parsing runs in the browser.',
 };

@@ -12,11 +12,13 @@
     "frontend"
   ],
   "scripts": {
-    "lint": "npm run lint:eslint && npm run lint:format && npm run lint:phrases && npm run lint:tree",
+    "lint": "npm run lint:eslint && npm run lint:format && npm run lint:phrases && npm run lint:tree && npm run lint:dict && npm run lint:licenses",
     "lint:eslint": "eslint . --max-warnings=0",
     "lint:format": "prettier --check .",
     "lint:phrases": "node scripts/check-forbidden-phrases.mjs",
     "lint:tree": "node scripts/check-tree.mjs",
+    "lint:dict": "node scripts/check-ru-wordlist.mjs",
+    "lint:licenses": "node scripts/gen-licenses.mjs --check",
     "format": "prettier --write .",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",

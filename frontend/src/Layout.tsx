@@ -4,6 +4,7 @@ import { ClipboardProvider } from './app/clipboard';
 import { CLIPBOARD_CHOICES, clearSiteData, DEFAULTS } from './app/settings';
 import { AppStateProvider, useSession, useSettings } from './app/state';
 import { useEffects } from './app/effects';
+import { PageGuide } from './components/PageGuide';
 import { switchLocalePath, useI18n, type MessageKey } from './i18n';
 import { applyTheme, type ThemeChoice } from './theme/theme';
 
@@ -178,6 +179,7 @@ function Shell() {
       </header>
       <main id="main" tabIndex={-1}>
         <Outlet />
+        <PageGuide />
       </main>
       <footer className="foot">
         <nav aria-label={t('nav.info')}>

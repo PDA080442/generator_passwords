@@ -1,6 +1,8 @@
 # Сторонние компоненты в клиентской сборке
 
 Список компонентов, попадающих в браузер (`npm ls --workspace frontend --omit=dev`), на 2026-12-06.
+Машиночитаемая копия для страницы «Лицензии» — `frontend/src/data/licenses.json`, генерируется
+`node scripts/gen-licenses.mjs`; `npm run lint:licenses` сверяет её с деревом зависимостей и с этим файлом (ПР-24.3).
 Инструменты разработки и тестов (Vite, Vitest, Playwright, ESLint и т. п.) в сборку не входят.
 
 | Компонент | Версия | Лицензия | Правообладатель / источник |
@@ -29,6 +31,7 @@
 | Данные | Лицензия | Атрибуция |
 |---|---|---|
 | EFF Large Wordlist (`packages/generator-core/data/wordlists/en-eff-large.ts`) | CC BY 3.0 US | © Electronic Frontier Foundation, https://www.eff.org/dice. Изменено: удалены 4 слова с дефисом. |
+| «10 million passwords» (`packages/generator-core/data/common-passwords-xato.ts`, `common-pins.ts`) | Общественное достояние (заявление автора); файлы сборки SecLists — MIT | © Mark Burnett (xato.net); SecLists © Daniel Miessler и соавторы, https://github.com/danielmiessler/SecLists, коммит `c2920da8`. Изменено: нижний регистр, удаление повторов, фильтр длины; выбраны 100 частых 4-значных PIN. Подтверждено 2026-12-06. |
 
 Полные тексты лицензий MIT, ISC, BSD-3-Clause и SIL OFL 1.1 находятся в соответствующих пакетах (`node_modules/<пакет>/LICENSE`, где он есть)
 и в исходных репозиториях. Проверка лицензий в CI — этап `deps` (ТЗ, ТСТ).

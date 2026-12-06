@@ -59,3 +59,27 @@ test('one-time link page is noindex and strips the key fragment', async ({ page,
   expect(page.url()).not.toContain('#');
   await expect(page.getByText('Ссылка не найдена или срок истёк.')).toBeVisible();
 });
+
+test('Э6: landing guide, meta description and info pages content', async ({ page, network }) => {
+  await page.goto('/');
+  await expect(page.getByTestId('page-guide')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Вопросы и ответы' })).toBeVisible();
+  const result = page.getByTestId('result');
+  await expect(result).not.toBeEmpty();
+  const value = (await result.textContent()) ?? '';
+  network.secrets.add(value);
+  const desc = await page.locator('meta[name="description"]').getAttribute('content');
+  expect(desc).toMatch(/Генератор случайных паролей/);
+  expect(desc).not.toContain(value);
+  expect(await page.title()).not.toContain(value);
+
+  await page.goto('/privacy');
+  await expect(page.getByTestId('draft-badge')).toBeVisible();
+  await page.goto('/en/licenses');
+  await expect(page.getByTestId('licenses-table').getByRole('row')).toHaveCount(22);
+  await page.goto('/en/how-it-works');
+  await expect(page.getByRole('link', { name: 'GitHub repository' })).toHaveAttribute(
+    'href',
+    'https://github.com/PDA080442/generator_passwords',
+  );
+});

@@ -1244,10 +1244,64 @@ fieldset legend {
 .printonly {
   display: none;
 }
-.info p {
+.info p,
+.info li {
   max-width: 85ch;
   font-size: 15px;
   line-height: 1.6;
+}
+.info ul {
+  margin: 0.4em 0 0.8em;
+  padding-left: 1.3em;
+}
+.info a {
+  color: inherit;
+  text-decoration-color: var(--or);
+  text-underline-offset: 3px;
+}
+.badge.draft {
+  display: inline-block;
+  margin-left: 12px;
+  padding: 2px 10px;
+  border-radius: 6px;
+  background: var(--or);
+  color: var(--onor);
+  font: 600 13px/1.6 var(--tek);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+.tablewrap {
+  overflow-x: auto;
+}
+table.lic {
+  border-collapse: collapse;
+  font-size: 14px;
+  min-width: 100%;
+}
+table.lic th,
+table.lic td {
+  padding: 6px 12px 6px 0;
+  border-bottom: 1px solid var(--edge);
+  text-align: left;
+}
+table.lic td:first-child {
+  font-family: var(--mono);
+}
+.guide {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  margin-top: 18px;
+}
+.faq h3 {
+  margin: 0.9em 0 0.2em;
+  font: 600 16px/1.4 var(--font);
+}
+@media (max-width: 1140px) {
+  .guide {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 1140px) {
