@@ -109,7 +109,10 @@ export function startServer(
           headers: { ...req.headers, host: up.host },
         },
         (upRes) => {
+          // Как Caddy: заголовки безопасности поверх ответа Django, без `Server` (Э9, check-headers).
           const headers = { ...upRes.headers };
+          delete headers.server;
+          for (const [k, v] of Object.entries(common)) headers[k.toLowerCase()] = v;
           if (url.pathname.startsWith('/api/v1/secure-links/'))
             headers['cache-control'] = 'no-store';
           res.writeHead(upRes.statusCode ?? 502, headers);

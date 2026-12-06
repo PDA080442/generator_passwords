@@ -706,6 +706,10 @@ fieldset legend {
   border: 1px solid var(--edge);
   background: var(--field);
 }
+/* Поле /check стоит на обычной карточке, а не на LCD: цвет текста — темы (Э9, контраст axe). */
+.lr input.pw-input {
+  color: var(--text);
+}
 .mono {
   font-family: var(--mono);
 }

@@ -394,6 +394,14 @@ def test_backup_roundtrip_live():
     subprocess.run(["bash", str(DEPLOY / "tests" / "backup-roundtrip.sh")], check=True)
 
 
+@pytest.mark.skipif(
+    not os.environ.get("GP_CADDY_LIVE"),
+    reason="GP_CADDY_LIVE=1: Caddy + frontend/dist + Django on GP_BACKEND (Э9.4)",
+)
+def test_caddy_headers_live():
+    subprocess.run(["bash", str(DEPLOY / "tests" / "caddy-headers-local.sh")], check=True)
+
+
 # --- healthcheck ----------------------------------------------------------------------------------
 
 
