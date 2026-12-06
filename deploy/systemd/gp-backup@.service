@@ -1,0 +1,11 @@
+# Ежесуточный бэкап БД без данных ссылок (ДАН-04, ДЕП-15, ADR-015).
+[Unit]
+Description=gp: database backup (%i)
+After=docker.service
+Requires=docker.service
+OnFailure=gp-alert@%n.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/gp
+ExecStart=/usr/bin/docker compose --project-name gp-%i --env-file /etc/gp/%i/compose.env -f deploy/compose.prod.yml run --rm backup gp-backup.sh

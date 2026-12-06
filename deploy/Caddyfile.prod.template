@@ -1,35 +1,119 @@
-# Шаблон продакшн-конфигурации (домен и хостинг — О-01). Без секретов.
-# {$SITE_DOMAIN} задаётся окружением. Фронтенд — пререндеренный dist (ADR-031): явный список
-# маршрутов, неизвестный путь — настоящий HTTP 404 (ПР-25.4), без SPA-fallback на index.html.
-# Те же правила повторяет scripts/serve-dist.mjs (по нему идут E2E).
-{$SITE_DOMAIN} {
-	encode zstd gzip
-	log {
-		# Caddy ≥2.8: поля фильтруются в блоке fields; query вырезается целиком.
-		format filter {
-			fields {
-				request>uri regexp "\?.*$" ""
-				request>headers delete
-			}
-		}
-	}
+# Продакшн/стенд: Caddy (TLS, заголовки, логи, rate limit) → статика пререндера и Django (ADR-034).
+# Один шаблон для staging и prod; различия — в caddy/{staging,prod}.caddy и в окружении
+# (deploy/env/web.env.example). Секретов в файле нет. Домен — О-01, задаётся SITE_DOMAIN.
+# Собирается в образ deploy/docker/web.Dockerfile (Caddy с плагином caddy-ratelimit).
+# Те же правила маршрутов повторяет scripts/serve-dist.mjs (по нему идут E2E).
+{
+	# Директива плагина caddy-ratelimit — до авторизации стенда.
+	order rate_limit before basic_auth
+	# Админ-API Caddy не нужен: конфиг меняется только перевыпуском образа.
+	admin off
+}
+
+# Заголовки (НФТ-БЕЗ-02…06, ДЕП-11). GP_CSP_HEADER: Content-Security-Policy-Report-Only на
+# первом выкате стенда, затем Content-Security-Policy (runbook «CSP»). connect-src — только свой
+# origin и Pwned Passwords; аналитика — путь своего origin (ADR-032), отдельный хост не нужен.
+(security_headers) {
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
-		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.pwnedpasswords.com; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'; report-uri /api/v1/csp-report/"
+		{$GP_CSP_HEADER} "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.pwnedpasswords.com; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'; report-uri /api/v1/csp-report/"
 		Referrer-Policy "no-referrer"
 		X-Content-Type-Options "nosniff"
 		X-Frame-Options "DENY"
 		Cross-Origin-Opener-Policy "same-origin"
+		Cross-Origin-Resource-Policy "same-origin"
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 		-Server
 	}
+}
+
+{$SITE_DOMAIN} {
+	# staging: basic auth + noindex для всего; prod: ничего (ДЕП-02, §16.2).
+	import /etc/caddy/env/{$GP_ENV}.caddy
+
+	encode zstd gzip
+
+	# Access-лог (ДЕП-12, Э8.3): без query, заголовков запроса/ответа; IP обрезан до /24 (IPv4) и
+	# /48 (IPv6) — предложение ADR-034 до юридической оценки (О-14). Ротация: 14 дней.
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 50MiB
+			roll_keep 30
+			roll_keep_for 336h
+		}
+		format filter {
+			fields {
+				request>uri regexp "\?.*$" ""
+				request>headers delete
+				resp_headers delete
+				request>remote_ip ip_mask {
+					ipv4 24
+					ipv6 48
+				}
+				request>client_ip ip_mask {
+					ipv4 24
+					ipv6 48
+				}
+				request>remote_port delete
+				request>tls delete
+			}
+		}
+	}
+
+	import security_headers
+
+	# Секреты в адресе/ответе: не кэшировать, не индексировать (ДЕП-11).
+	@secret path /s/* /en/s/* /api/v1/secure-links/*
+	header @secret {
+		Cache-Control "no-store"
+		X-Robots-Tag "noindex, nofollow"
+	}
+	# Хешированные чанки — надолго; HTML — всегда свежий.
+	@hashed path /assets/*
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+	@html path / /*/ *.html
+	header @html Cache-Control "no-cache"
+
+	# Rate limit на веб-сервере (Э8.3.4), поверх лимитов Django (ADR-019). Ключ — IP, только в памяти.
+	rate_limit {
+		zone links_write {
+			match {
+				method POST
+				path /api/v1/secure-links/*
+			}
+			key {remote_host}
+			events {$GP_RL_LINKS_PER_MIN:30}
+			window 1m
+		}
+		zone api {
+			match {
+				path /api/*
+			}
+			key {remote_host}
+			events {$GP_RL_API_PER_MIN:600}
+			window 1m
+		}
+	}
+
 	handle /api/* {
 		reverse_proxy backend:8000
 	}
-	# Админка — по секретному пути DJANGO_ADMIN_PATH (ADR-019); /admin/ не проксируется.
-	handle /{$DJANGO_ADMIN_PATH:gp-admin}/* {
+
+	# Админка (ДЕП-17, ФТ-27.1): секретный путь + IP-allowlist/VPN. Без DJANGO_ADMIN_PATH и
+	# ADMIN_ALLOW_CIDRS конфиг не соберётся (fail closed). Остальным — обычная страница 404.
+	@admin path /{$DJANGO_ADMIN_PATH}/*
+	handle @admin {
+		@outsider not remote_ip {$ADMIN_ALLOW_CIDRS}
+		error @outsider 404
 		reverse_proxy backend:8000
 	}
+	# Статика админки (collectstatic в образе web).
+	handle_path /static/* {
+		root * /srv/django-static
+		header Cache-Control "public, max-age=86400"
+		file_server
+	}
+
 	# Аналитика (ФТ-26, ADR-032; инструмент — О-04, по умолчанию выключена). Включается вместе
 	# со сборкой фронтенда с VITE_ANALYTICS_ENDPOINT=/stats/api/event. Свой origin — CSP не меняется.
 	# handle /stats/api/event {
@@ -40,27 +124,28 @@
 	# 		header_up -Authorization
 	# 	}
 	# }
+
 	# Одноразовые ссылки: пустая оболочка без индексации (ФТ-25.4, ПР-25.3).
 	@shell_en path_regexp ^/en/s/[^/]+/?$
 	handle @shell_en {
 		root * /srv/frontend
-		header X-Robots-Tag "noindex, nofollow"
 		rewrite * /en/s/index.html
 		file_server
 	}
 	@shell_ru path_regexp ^/s/[^/]+/?$
 	handle @shell_ru {
 		root * /srv/frontend
-		header X-Robots-Tag "noindex, nofollow"
 		rewrite * /s/index.html
 		file_server
 	}
+	# Пререндер (ADR-031): явный список файлов, без SPA-fallback; остальное — HTTP 404 (ПР-25.4).
 	handle {
 		root * /srv/frontend
 		try_files {path} {path}/index.html
 		file_server
 	}
 	handle_errors 404 {
+		import security_headers
 		root * /srv/frontend
 		header X-Robots-Tag "noindex"
 		@en path /en /en/*
@@ -72,5 +157,9 @@
 		file_server {
 			status 404
 		}
+	}
+	handle_errors {
+		import security_headers
+		respond "{err.status_code}" {err.status_code}
 	}
 }

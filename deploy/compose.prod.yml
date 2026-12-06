@@ -1,0 +1,134 @@
+# Продакшн/стенд на одном VPS (ADR-014, предложение до О-01): Caddy → Django (gunicorn) → PostgreSQL.
+# Один файл для staging и prod; окружение — каталог /etc/gp/<env>/ (шаблоны: deploy/env/*.example).
+#
+#   docker compose --project-name gp-prod --env-file /etc/gp/prod/compose.env -f deploy/compose.prod.yml up -d
+#   … run --rm migrate        (миграции — ПОСЛЕ бэкапа, runbook «Выкатка»)
+#   … run --rm backup gp-backup.sh
+#
+# Сети: db — внутренняя (порт БД наружу не публикуется, ДАН-03); web — Caddy ↔ Django.
+name: gp-${GP_ENV:?GP_ENV=prod|staging}
+
+x-hardening: &hardening
+  restart: unless-stopped
+  security_opt: [no-new-privileges:true]
+  logging:
+    driver: json-file
+    options: { max-size: 20m, max-file: '5' }
+
+services:
+  db:
+    <<: *hardening
+    image: postgres:17-alpine
+    env_file: ['/etc/gp/${GP_ENV}/db.env']
+    command:
+      - postgres
+      - -c
+      - ssl=on
+      - -c
+      - ssl_cert_file=/etc/gp-pg-tls/server.crt
+      - -c
+      - ssl_key_file=/etc/gp-pg-tls/server.key
+      - -c
+      - password_encryption=scram-sha-256
+      # Тексты запросов (в т. ч. шифртекст в INSERT) не пишутся в лог PostgreSQL.
+      - -c
+      - log_statement=none
+      - -c
+      - log_min_error_statement=panic
+      - -c
+      - log_connections=off
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - /etc/gp/${GP_ENV}/pg-tls:/etc/gp-pg-tls:ro
+      - ./postgres/10-gp-roles.sh:/docker-entrypoint-initdb.d/10-gp-roles.sh:ro
+      - ./postgres/roles.sql:/docker-entrypoint-initdb.d/roles.sql.in:ro
+    networks: [db]
+    shm_size: 128m
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d postgres']
+      interval: 10s
+      retries: 10
+
+  backend:
+    <<: *hardening
+    image: ${GP_BACKEND_IMAGE:?image tag from CI, e.g. registry/gp-backend:<git sha>}
+    env_file: ['/etc/gp/${GP_ENV}/backend.env']
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    networks: [db, web]
+    depends_on:
+      db: { condition: service_healthy }
+    healthcheck:
+      test: ['CMD', 'python', 'manage.py', 'healthcheck']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  web:
+    <<: *hardening
+    image: ${GP_WEB_IMAGE:?image tag from CI, e.g. registry/gp-web:<git sha>}
+    env_file: ['/etc/gp/${GP_ENV}/web.env']
+    ports: ['80:80', '443:443', '443:443/udp']
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+      - caddy_logs:/var/log/caddy
+    networks: [web]
+    depends_on:
+      backend: { condition: service_healthy }
+
+  # Периодическая очистка ссылок (ДЕП-14) — вызывается таймером хоста (deploy/systemd).
+  # Миграции/createcachetable/load_site_rules — ролью-владельцем (ДАН-03): DATABASE_URL из migrate.env.
+  migrate:
+    image: ${GP_BACKEND_IMAGE}
+    profiles: [ops]
+    env_file: ['/etc/gp/${GP_ENV}/backend.env', '/etc/gp/${GP_ENV}/migrate.env']
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks: [db]
+    command:
+      - sh
+      - -c
+      - python manage.py migrate --noinput && python manage.py createcachetable && python manage.py load_site_rules && python manage.py check --deploy --fail-level WARNING
+
+  backup:
+    image: ${GP_BACKUP_IMAGE:-gp-backup:local}
+    build: { context: .., dockerfile: deploy/docker/backup.Dockerfile }
+    profiles: [ops]
+    env_file: ['/etc/gp/${GP_ENV}/backup.env']
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks: [db]
+    volumes:
+      - /var/backups/gp/${GP_ENV}:/backups
+      - /etc/gp/${GP_ENV}/backup-secrets:/run/gp-backup:ro
+
+  # Учебное восстановление (ДАН-04): временный PostgreSQL в памяти, только во внутренней сети.
+  drill-db:
+    image: postgres:17-alpine
+    profiles: [drill]
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/gp-backup/drill-db-password
+    volumes:
+      - /etc/gp/${GP_ENV}/backup-secrets:/run/gp-backup:ro
+    tmpfs: [/var/lib/postgresql/data]
+    networks: [db]
+
+  # Самохост-аналитика (ADR-032, О-04) — не разворачивается до решения владельца.
+  # plausible: … (Plausible CE + ClickHouse; см. docs/runbook.md «Аналитика»)
+
+networks:
+  db: { internal: true }
+  web: {}
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
+  caddy_logs:

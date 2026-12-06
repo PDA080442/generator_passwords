@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * Пререндер публичных маршрутов при сборке (ФТ-25.1–25.6, ADR-031). Без рантайм-сервера.
  *
@@ -21,18 +20,32 @@ const DIST = resolve(process.argv[2] ?? 'frontend/dist');
 const SSR = resolve(process.argv[3] ?? 'frontend/dist-ssr');
 export const PLACEHOLDER_SITE_URL = 'https://example.invalid';
 
-function siteUrl() {
-  const raw = process.env.GP_SITE_URL ?? '';
+/** Домены, которые не могут быть адресом продакшна (RFC 2606/6761) — до решения О-01. */
+const RESERVED_HOST =
+  /(^|\.)(invalid|example|test|localhost|local|internal)$|^example\.(com|net|org)$|^\d+\.\d+\.\d+\.\d+$|^\[/;
+
+/**
+ * Базовый URL сборки. `GP_REQUIRE_SITE_URL=1` (продакшн/стенд, deploy/Dockerfile.web): адрес
+ * обязателен, только https и не зарезервированный домен — сборка без настоящего домена падает.
+ */
+export function resolveSiteUrl(env = process.env) {
+  const raw = env.GP_SITE_URL ?? '';
+  const required = env.GP_REQUIRE_SITE_URL === '1';
   if (!raw) {
-    if (process.env.GP_REQUIRE_SITE_URL === '1') throw new Error('GP_SITE_URL не задан (О-01)');
+    if (required) throw new Error('GP_SITE_URL не задан (О-01)');
     console.warn(
       `prerender: GP_SITE_URL не задан — canonical/sitemap на ${PLACEHOLDER_SITE_URL} (О-01).`,
     );
     return PLACEHOLDER_SITE_URL;
   }
   const u = new URL(raw);
-  if (!/^https?:$/.test(u.protocol) || u.pathname !== '/' || u.search || u.hash)
+  if (!/^https?:$/.test(u.protocol) || u.pathname !== '/' || u.search || u.hash || u.username)
     throw new Error(`GP_SITE_URL должен быть origin без пути: ${raw}`);
+  if (required && u.protocol !== 'https:') throw new Error(`GP_SITE_URL: нужен https: ${raw}`);
+  if (required && RESERVED_HOST.test(u.hostname))
+    throw new Error(
+      `GP_SITE_URL: зарезервированный домен ${u.hostname} — задайте настоящий (О-01)`,
+    );
   return u.origin;
 }
 
@@ -99,7 +112,7 @@ function write(file, text) {
 }
 
 export async function prerenderAll() {
-  const base = siteUrl();
+  const base = resolveSiteUrl();
   const template = readFileSync(join(DIST, 'index.html'), 'utf8');
   const ssr = await import(pathToFileURL(join(SSR, 'entry-server.js')).href);
   const { ROUTE_TABLE, renderRoute, translate, pageTitle } = ssr;

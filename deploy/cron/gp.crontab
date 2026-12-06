@@ -1,0 +1,14 @@
+# Альтернатива таймерам systemd (deploy/systemd) для хостов без systemd. Установка:
+#   sudo cp deploy/cron/gp.crontab /etc/cron.d/gp && sudo chmod 0644 /etc/cron.d/gp
+# Окружение — prod; для staging продублировать строки с gp-staging и /etc/gp/staging.
+# Вывод команд не содержит секретов; ошибки уходят в alert.sh.
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+DC="docker compose --project-name gp-prod --env-file /etc/gp/prod/compose.env -f /opt/gp/deploy/compose.prod.yml"
+
+# Очистка ссылок и tombstone каждые 5 минут (ДЕП-14).
+*/5 * * * * root $DC exec -T backend python manage.py purge_secure_links >/dev/null 2>&1 || /opt/gp/deploy/monitoring/alert.sh gp-purge-prod
+# Бэкап в 03:30 по времени сервера (ДАН-04).
+30 3 * * * root $DC run --rm backup gp-backup.sh >>/var/log/gp-backup.log 2>&1 || /opt/gp/deploy/monitoring/alert.sh gp-backup-prod
+# Внешняя проверка доступности лучше со стороннего сервиса; локально — раз в 5 минут.
+*/5 * * * * root GP_SITE_URL=https://<domain-O-01> /opt/gp/deploy/monitoring/uptime-check.sh >/dev/null 2>&1 || /opt/gp/deploy/monitoring/alert.sh gp-uptime-prod

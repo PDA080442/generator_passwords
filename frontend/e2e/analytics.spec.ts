@@ -1,5 +1,11 @@
 import { expect, test } from './fixtures/network-invariant';
 
+// Приёмник аналитики есть только у локальной сборки build:e2e; на стенде аналитика выключена (О-04).
+test.skip(
+  !!process.env.PLAYWRIGHT_BASE_URL,
+  'analytics receiver exists only in the local e2e build',
+);
+
 /**
  * ФТ-26 / ПР-26.1–26.2: аналитика в E2E-сборке включена (`build:e2e`, приёмник `/stats/api/event`).
  * Фикстура проверяет каждый запрос к приёмнику по allowlist; здесь — что события вообще идут

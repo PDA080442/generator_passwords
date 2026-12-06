@@ -1,0 +1,18 @@
+# Контекст образов deploy/docker/*.Dockerfile (корень репозитория). Ничего из локальной среды.
+.git
+.github
+**/node_modules
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+frontend/dist
+frontend/dist-ssr
+frontend/test-results
+frontend/playwright-report
+coverage
+legacy
+design
+**/.env
+**/*.env
+!deploy/env/*.example

@@ -1,0 +1,1 @@
+# prod: дополнительных правил нет (импортируется из Caddyfile.prod.template при GP_ENV=prod).

@@ -1,0 +1,8 @@
+# Уведомление о сбое юнита (%i — имя упавшего юнита). Канал — О-12/О-14 (вебхук в /etc/gp/alert.env).
+[Unit]
+Description=gp: alert about failed %i
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/gp/alert.env
+ExecStart=/opt/gp/deploy/monitoring/alert.sh %i

@@ -1,0 +1,12 @@
+# Очистка одноразовых ссылок (ДЕП-14, ПР-22.4): истёкшие/сожжённые → tombstone, старые tombstone → удаление.
+# Экземпляр — окружение: gp-purge@prod.timer, gp-purge@staging.timer. Репозиторий — /opt/gp.
+[Unit]
+Description=gp: purge secure links (%i)
+After=docker.service
+Requires=docker.service
+OnFailure=gp-alert@%n.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/gp
+ExecStart=/usr/bin/docker compose --project-name gp-%i --env-file /etc/gp/%i/compose.env -f deploy/compose.prod.yml exec -T backend python manage.py purge_secure_links
