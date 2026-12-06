@@ -44,3 +44,4 @@
 | [034](ADR-034-web-server-prod.md) | Веб-сервер prod: Caddy, заголовки, CSP RO→enforce, журналы, rate limit, админка | Предложено, ждёт решения владельца |
 | [035](ADR-035-environments-secrets-rollout.md) | Окружения, секреты, образы и выкатка | Предложено, ждёт решения владельца |
 | [036](ADR-036-postgres-roles-tls.md) | PostgreSQL: роли, TLS, сеть | Предложено, ждёт решения владельца |
+| [037](ADR-037-lighthouse-perf-budgets.md) | Пороги Lighthouse CI и замеры производительности (НФТ-ПР-08) | Предложено, ждёт решения владельца |
