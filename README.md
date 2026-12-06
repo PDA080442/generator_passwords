@@ -27,6 +27,7 @@ npm run lint                # ESLint + проверка формулировок
 npm run typecheck           # tsc --strict
 npm test                    # юнит-тесты (Vitest)
 npm run dev -w frontend     # dev-сервер фронта
+npm run build -w frontend && npm run e2e -w frontend   # E2E: Playwright + axe + сетевой инвариант (PW_CHANNEL=chrome — системный Chrome)
 
 cd backend && uv sync && uv run pytest     # тесты Django (нужен PostgreSQL или DATABASE_URL)
 docker compose up --build                  # стенд: PostgreSQL + Django + фронт за одним origin
@@ -39,4 +40,4 @@ docker compose up --build                  # стенд: PostgreSQL + Django + �
 
 ## Лицензия
 
-[MIT](LICENSE) © 2026 Popravkin Danil.
+[MIT](LICENSE) © 2026 Popravkin Danil. Сторонние компоненты и данные — [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md).
