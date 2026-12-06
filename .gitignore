@@ -1,0 +1,49 @@
+# --- Секреты и окружение ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# --- Файлы истории паролей (никогда не коммитить, Р-17 / ИНВ-15) ---
+password_history*
+passwords_history*
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+backend/staticfiles/
+backend/media/
+
+# --- Node / фронт ---
+node_modules/
+dist/
+build/
+coverage/
+.vite/
+*.tsbuildinfo
+playwright-report/
+test-results/
+.lighthouseci/
+npm-debug.log*
+pnpm-debug.log*
+
+# --- Сборка legacy ---
+legacy/build/
+legacy/dist/
+*.spec
+
+# --- Редакторы и ОС ---
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
