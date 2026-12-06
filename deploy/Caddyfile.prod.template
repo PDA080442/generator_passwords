@@ -1,0 +1,34 @@
+# Шаблон продакшн-конфигурации (домен и хостинг — О-01). Без секретов.
+# {$SITE_DOMAIN} задаётся окружением.
+{$SITE_DOMAIN} {
+	encode zstd gzip
+	log {
+		format filter {
+			request>uri query {
+				delete
+			}
+			request>headers delete
+		}
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.pwnedpasswords.com; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'"
+		Referrer-Policy "no-referrer"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Cross-Origin-Opener-Policy "same-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		-Server
+	}
+	handle /api/* {
+		reverse_proxy backend:8000
+	}
+	handle /admin/* {
+		reverse_proxy backend:8000
+	}
+	handle {
+		root * /srv/frontend
+		try_files {path} {path}/index.html /index.html
+		file_server
+	}
+}

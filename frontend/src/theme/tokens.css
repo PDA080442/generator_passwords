@@ -1,0 +1,88 @@
+/*
+ * Дизайн-токены варианта «Пульт» (design/e-console-*.png).
+ * Шрифты Tektur / Onest / JetBrains Mono будут подключены как self-hosted файлы своего origin в Э4
+ * (никаких внешних CDN шрифтов — ИНВ-09). Пока — системные фолбэки.
+ */
+:root {
+  --tek: 'Tektur', system-ui, sans-serif;
+  --font: 'Onest', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+:root[data-theme='light'] {
+  --bg: #d9d5ca;
+  --plate: #ede9df;
+  --plate2: #e3ded2;
+  --edge: #b5af9f;
+  --hi: #ffffff;
+  --text: #1d1c19;
+  --muted: #57534a;
+  --or: #ff5b14;
+  --onor: #1a0b04;
+  --lcd: #1c1b18;
+  --lcdt: #f6f1e6;
+  --lcdm: #b9b2a2;
+  --field: #f7f4ec;
+  --led: #ff5b14;
+  --dig: #ffb48a;
+  --sym: #8ec2ff;
+  --shadow:
+    0 1px 0 var(--hi) inset, 0 -2px 0 rgba(0, 0, 0, 0.08) inset, 0 10px 24px rgba(40, 36, 28, 0.14);
+}
+:root[data-theme='dark'] {
+  --bg: #121110;
+  --plate: #252421;
+  --plate2: #1d1c1a;
+  --edge: #050505;
+  --hi: rgba(255, 255, 255, 0.07);
+  --text: #efebe2;
+  --muted: #b3ad9f;
+  --or: #ff6a24;
+  --onor: #1a0b04;
+  --lcd: #0b0a09;
+  --lcdt: #f6f1e6;
+  --lcdm: #a59e8e;
+  --field: #171614;
+  --led: #ff6a24;
+  --dig: #ffb48a;
+  --sym: #8ec2ff;
+  --shadow: 0 1px 0 var(--hi) inset, 0 12px 30px rgba(0, 0, 0, 0.5);
+}
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+}
+.shell {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+.plate {
+  background: var(--plate);
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  padding: 20px;
+}
+.brand {
+  font-family: var(--tek);
+  letter-spacing: 0.04em;
+}
+nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  list-style: none;
+  padding: 0;
+}
+a {
+  color: inherit;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

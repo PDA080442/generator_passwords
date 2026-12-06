@@ -1,0 +1,93 @@
+import js from '@eslint/js';
+import globals from 'globals';
+import tseslint from 'typescript-eslint';
+import react from 'eslint-plugin-react';
+import reactHooks from 'eslint-plugin-react-hooks';
+import jsxA11y from 'eslint-plugin-jsx-a11y';
+
+/** ПР-01.1 / ИНВ-03: Math.random и иные источники «случайности» запрещены в коде генерации. */
+const noInsecureRandom = [
+  {
+    object: 'Math',
+    property: 'random',
+    message: 'ИНВ-03: используйте rng из generator-core (crypto.getRandomValues).',
+  },
+];
+const noTimeAsRandom = [
+  {
+    object: 'Date',
+    property: 'now',
+    message: 'ФТ-01.4: время не может быть источником случайности в ядре.',
+  },
+  {
+    object: 'performance',
+    property: 'now',
+    message: 'ФТ-01.4: время не может быть источником случайности в ядре.',
+  },
+];
+
+export default tseslint.config(
+  {
+    ignores: [
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/coverage/**',
+      '**/playwright-report/**',
+      '**/test-results/**',
+      'backend/**',
+      'legacy/**',
+      'design/**',
+    ],
+  },
+  js.configs.recommended,
+  ...tseslint.configs.recommended,
+  {
+    languageOptions: { globals: { ...globals.browser, ...globals.node } },
+    rules: {
+      // ИНВ-04: никакого console.* в коде продукта.
+      'no-console': 'error',
+      'no-restricted-properties': ['error', ...noInsecureRandom],
+      'no-eval': 'error',
+      'no-implied-eval': 'error',
+      'no-new-func': 'error',
+    },
+  },
+  {
+    files: ['packages/generator-core/src/**/*.ts'],
+    rules: {
+      'no-restricted-properties': ['error', ...noInsecureRandom, ...noTimeAsRandom],
+      'no-restricted-globals': [
+        'error',
+        { name: 'localStorage', message: 'ИНВ-04: ядро не пишет в хранилища.' },
+        { name: 'sessionStorage', message: 'ИНВ-04: ядро не пишет в хранилища.' },
+        { name: 'indexedDB', message: 'ИНВ-04: ядро не пишет в хранилища.' },
+        { name: 'document', message: 'Ядро не зависит от DOM (ТЗ §9).' },
+        { name: 'fetch', message: 'Сеть только в модуле hibp через внедряемый fetch (ТЗ §9.4).' },
+      ],
+    },
+  },
+  {
+    files: ['frontend/src/**/*.{ts,tsx}', 'frontend/test/**/*.{ts,tsx}'],
+    plugins: { react, 'react-hooks': reactHooks, 'jsx-a11y': jsxA11y },
+    settings: { react: { version: 'detect' } },
+    rules: {
+      ...reactHooks.configs.recommended.rules,
+      ...jsxA11y.flatConfigs.recommended.rules,
+      // НФТ-БЕЗ-08: dangerouslySetInnerHTML запрещён целиком (исключения — только через ревью).
+      'react/no-danger': 'error',
+      'react/jsx-no-target-blank': 'error',
+      'react/jsx-no-script-url': 'error',
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "MemberExpression[property.name='innerHTML']",
+          message: 'XSS: не используйте innerHTML.',
+        },
+      ],
+    },
+  },
+  {
+    files: ['scripts/**/*.mjs'],
+    rules: { 'no-console': 'off' },
+  },
+);

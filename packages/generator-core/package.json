@@ -1,0 +1,19 @@
+{
+  "name": "@gp/generator-core",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Клиентское ядро генератора паролей: CSPRNG, наборы символов, пароль, PIN, фразы, точная энтропия",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --coverage",
+    "test:watch": "vitest"
+  }
+}

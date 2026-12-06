@@ -1,0 +1,53 @@
+# Dev-стенд: PostgreSQL + Django + фронт (Vite) за одним origin http://localhost:8080 (ДТ-16).
+# Запуск: docker compose up --build
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: gp
+      POSTGRES_USER: gp
+      POSTGRES_PASSWORD: gp # только для локального dev-стенда
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U gp -d gp']
+      interval: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    environment:
+      DJANGO_ENV: dev
+      DATABASE_URL: postgres://gp:gp@db:5432/gp
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,backend
+    command: sh -c "python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8000"
+    volumes:
+      - ./backend:/app
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    image: node:24-alpine
+    working_dir: /repo
+    command: sh -c "npm ci && npm run dev -w frontend -- --host 0.0.0.0"
+    environment:
+      VITE_API_PROXY: http://backend:8000
+      VITE_ALLOWED_HOSTS: frontend,localhost
+    volumes:
+      - ./:/repo
+      - node_modules:/repo/node_modules
+
+  proxy:
+    image: caddy:2-alpine
+    ports:
+      - '8080:8080'
+    volumes:
+      - ./deploy/Caddyfile.dev:/etc/caddy/Caddyfile:ro
+    depends_on:
+      - backend
+      - frontend
+
+volumes:
+  pgdata:
+  node_modules:
