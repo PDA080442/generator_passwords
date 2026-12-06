@@ -14,6 +14,14 @@ export {
 export { LIMITS } from './limits';
 export { Random, randomIndex, shuffle, systemRandomSource, type RandomSource } from './rng';
 export {
+  RitualPool,
+  RitualStream,
+  withRitual,
+  RITUAL_MAX_SAMPLES,
+  RITUAL_TARGET_SAMPLES,
+} from './ritual';
+export { sha256 } from './sha256';
+export {
   STANDARD_SETS,
   AMBIGUOUS_CHARS,
   LEGACY_SPECIALS,
