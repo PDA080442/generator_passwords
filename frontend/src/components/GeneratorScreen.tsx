@@ -86,7 +86,12 @@ export function GeneratorScreen({
   const linkMsg = useSettingsLink(mode);
   const env = environmentProblem();
   const lang = mode === 'passphrase' ? settings.passphrase.lang : 'en';
-  const [wordlist, setWordlist] = useState<Wordlist | null>(() => cachedWordlist(lang));
+  // При гидратации — как в пререндере (словаря там нет), иначе расхождение HTML (React #418);
+  // уже загруженный словарь эффект ниже подставит сразу после гидратации.
+  const hydrated = useHydrated();
+  const [wordlist, setWordlist] = useState<Wordlist | null>(() =>
+    hydrated ? cachedWordlist(lang) : null,
+  );
   const [wlError, setWlError] = useState<CoreError | null>(null);
 
   const appliedRules = mode === 'password' ? rules : null;

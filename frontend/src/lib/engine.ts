@@ -75,6 +75,8 @@ function wrap<T>(fn: () => T): { value: T | null; error: CoreError | null } {
 export function buildEngine(
   mode: Mode,
   s: Settings,
+  // `wordlist: null` — явно «словаря нет» (гидратация должна совпасть с пререндером); без ключа —
+  // взять уже загруженный из кэша.
   extra: { constraints?: SiteConstraints; specials?: string; wordlist?: Wordlist | null } = {},
 ): Engine {
   const fail = (error: CoreError): Engine => ({
@@ -124,7 +126,7 @@ export function buildEngine(
   }
   if (mode === 'passphrase') {
     const ph = s.passphrase;
-    const wl = extra.wordlist ?? cachedWordlist(ph.lang);
+    const wl = extra.wordlist !== undefined ? extra.wordlist : cachedWordlist(ph.lang);
     if (!wl) {
       if (ph.lang === 'ru')
         return fail(new CoreError('wordlist-ru-pending', 'RU wordlist is pending'));
@@ -157,7 +159,7 @@ export function buildEngine(
   }
   const tp = s.template;
   const needsWords = /(^|[^\\])[Ww]/.test(tp.pattern);
-  const wl = extra.wordlist ?? cachedWordlist('en');
+  const wl = extra.wordlist !== undefined ? extra.wordlist : cachedWordlist('en');
   if (needsWords && !wl) {
     return {
       estimate: null,

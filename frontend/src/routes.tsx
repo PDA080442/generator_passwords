@@ -1,21 +1,50 @@
-import { lazy, Suspense, type ComponentType, type LazyExoticComponent } from 'react';
-import type { RouteObject } from 'react-router';
+import { lazy, Suspense, type ComponentType } from 'react';
+import { matchPath, type RouteObject } from 'react-router';
 import type { MessageKey } from './i18n';
 import { Layout } from './Layout';
 import { NotFound } from './pages/NotFound';
 
-/** Каждая страница — отдельный ленивый чанк (НФТ-ПР-04). */
+export type LazyPage = ComponentType & { preload: () => Promise<unknown> };
+
+/**
+ * Ленивая страница (НФТ-ПР-04), которая после `preload()` рендерится синхронно. Пререндеренная
+ * страница гидратируется только после загрузки своего чанка (main.tsx): иначе граница Suspense
+ * ещё «обезвожена», получает обновление контекста и React заменяет HTML пустым fallback —
+ * содержимое исчезает и появляется снова (CLS ≈ 0,6 в Lighthouse, Э9).
+ */
+function lazyPage(load: () => Promise<{ default: ComponentType }>): LazyPage {
+  let loaded: ComponentType | undefined;
+  let pending: Promise<unknown> | undefined;
+  const preload = () =>
+    (pending ??= load().then((m) => {
+      loaded = m.default;
+      return m;
+    }));
+  const Lazy = lazy(() => preload() as Promise<{ default: ComponentType }>);
+  function Page() {
+    const Loaded = loaded;
+    return Loaded ? <Loaded /> : <Lazy />;
+  }
+  return Object.assign(Page, { preload });
+}
+
 const P = {
-  password: lazy(() => import('./pages/PasswordPage')),
-  passphrase: lazy(() => import('./pages/PassphrasePage')),
-  pin: lazy(() => import('./pages/PinPage')),
-  template: lazy(() => import('./pages/TemplatePage')),
-  check: lazy(() => import('./pages/CheckPage')),
-  wifi: lazy(() => import('./pages/WifiPage')),
-  share: lazy(() => import('./pages/SharePage')),
-  open: lazy(() => import('./pages/OpenLinkPage')),
-  siteRules: lazy(() => import('./pages/SiteRulesPage')),
-  info: lazy(() => import('./pages/InfoPage')),
+  password: lazyPage(() => import('./pages/PasswordPage')),
+  // Словарь грузится параллельно с чанком страницы, а не после гидратации (LCP фразы, Э9).
+  passphrase: lazyPage(() =>
+    Promise.all([
+      import('./pages/PassphrasePage'),
+      import('./lib/engine').then((m) => m.loadWordlist('en')).catch(() => undefined),
+    ]).then(([page]) => page),
+  ),
+  pin: lazyPage(() => import('./pages/PinPage')),
+  template: lazyPage(() => import('./pages/TemplatePage')),
+  check: lazyPage(() => import('./pages/CheckPage')),
+  wifi: lazyPage(() => import('./pages/WifiPage')),
+  share: lazyPage(() => import('./pages/SharePage')),
+  open: lazyPage(() => import('./pages/OpenLinkPage')),
+  siteRules: lazyPage(() => import('./pages/SiteRulesPage')),
+  info: lazyPage(() => import('./pages/InfoPage')),
 };
 
 export interface RouteSpec {
@@ -24,7 +53,7 @@ export interface RouteSpec {
   titleKey: MessageKey;
   /** Индексируется поисковиками (ТЗ §5.1). */
   indexable: boolean;
-  page: LazyExoticComponent<ComponentType>;
+  page: LazyPage;
 }
 
 /** Таблица маршрутов ТЗ §5.1. EN-версия получает префикс `/en`. */
@@ -43,6 +72,13 @@ export const ROUTE_TABLE: readonly RouteSpec[] = [
   { path: '/privacy', titleKey: 'page.privacy', indexable: true, page: P.info },
   { path: '/licenses', titleKey: 'page.licenses', indexable: true, page: P.info },
 ];
+
+/** Загрузить чанк страницы для адреса (до гидратации); неизвестный адрес — ничего. */
+export function preloadRoute(pathname: string): Promise<unknown> {
+  const bare = pathname.replace(/^\/en(?=\/|$)/, '') || '/';
+  const spec = ROUTE_TABLE.find((r) => matchPath({ path: r.path, end: true }, bare));
+  return spec ? spec.page.preload() : Promise.resolve();
+}
 
 function withPrefix(prefix: string, path: string): string {
   if (!prefix) return path;

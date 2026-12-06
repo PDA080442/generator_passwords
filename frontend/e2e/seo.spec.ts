@@ -98,3 +98,43 @@ test('hydration of prerendered pages does not fall back to client render', async
   }
   expect(problems).toEqual([]);
 });
+
+test('Э9: a slow page chunk does not blank the prerendered page (CLS, НФТ-ПР-02)', async ({
+  page,
+}) => {
+  await page.route('**/api/v1/site-rules/', (r) => r.fulfill({ json: [] }));
+  // Чанк страницы приходит с задержкой, а пользователь уже видит пререндер.
+  await page.route(/\/assets\/(PasswordPage|PassphrasePage)-[^/]+\.js$/, async (route) => {
+    await new Promise((r) => setTimeout(r, 1200));
+    await route.continue();
+  });
+  // Регрессия Э9: граница Suspense получала обновление до гидратации, и React заменял HTML
+  // пустым fallback — карточки исчезали и появлялись снова (CLS ≈ 0,6 в Lighthouse).
+  await page.addInitScript(() => {
+    const w = window as unknown as { __removed: number };
+    w.__removed = 0;
+    document.addEventListener('DOMContentLoaded', () => {
+      const root = document.getElementById('root');
+      if (!root) return;
+      new MutationObserver((records) => {
+        for (const r of records)
+          for (const n of r.removedNodes)
+            if (
+              n instanceof Element &&
+              (n.matches('.card.result') || n.querySelector('.card.result'))
+            )
+              w.__removed++;
+      }).observe(root, { subtree: true, childList: true });
+    });
+  });
+  for (const path of ['/', '/passphrase']) {
+    await page.goto(path);
+    await expect(page.getByTestId('page-guide')).toBeVisible();
+    await expect(page.getByTestId('result')).not.toBeEmpty({ timeout: 10_000 });
+    const removed = await page.evaluate(
+      () => (window as unknown as { __removed: number }).__removed,
+    );
+    expect(removed, path).toBe(0);
+    expect(await page.locator('html').getAttribute('data-hydration-recovered'), path).toBeNull();
+  }
+});
