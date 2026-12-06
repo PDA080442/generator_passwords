@@ -11,7 +11,7 @@ describe('checkPassword (ФТ-14)', () => {
     ['солнышко', 'common-password'],
     ['p@ssw0rd', 'leet'],
     ['19900101', 'date'],
-    ['aaaaaa', 'repeat'],
+    ['aaaaaa', 'repeat|common-password'],
     ['йцукен', 'keyboard-walk|wrong-layout'],
     ['abcd', 'sequence'],
     ['4321', 'sequence|keyboard-walk|reversed'],

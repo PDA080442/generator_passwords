@@ -8,3 +8,5 @@ backend
 legacy
 design
 *.md
+packages/generator-core/data/common-passwords-xato.ts
+packages/generator-core/data/common-pins.ts

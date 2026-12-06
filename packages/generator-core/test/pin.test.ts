@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { ConstraintTooStrictError, InvalidOptionsError, LimitError } from '../src/errors';
 import { estimatePin, generatePin, weakPinSet } from '../src/pin';
+import { COMMON_PINS, COMMON_PINS_SOURCE } from '../data/common-pins';
 import { DeterministicSource, allStrings, chiSquare, chiSquareCritical } from './helpers';
 
 /** Независимое от реализации определение слабого PIN (docs/spec/pin-weak.md). */
-function isWeak(pin: string, common: string[] = []): boolean {
+function isWeak(pin: string, common: readonly string[] = COMMON_PINS): boolean {
   const d = [...pin].map(Number);
   if (d.every((x) => x === d[0])) return true;
   const up = d.every((x, i) => i === 0 || x === ((d[i - 1] as number) + 1) % 10);
@@ -24,11 +25,21 @@ describe('pin: weak filter (ФТ-07.2, ПР-07.1)', () => {
     },
   );
 
-  it.each(['1357', '2580', '8461', '2100', '1899'])('%s is not excluded', (pin) => {
+  it.each(['3790', '2580', '8461', '2100', '1899'])('%s is not excluded', (pin) => {
     expect(weakPinSet(4).has(pin)).toBe(false);
   });
 
-  it('applies an injected common-PIN list (rule (г), source pending О-07)', () => {
+  it('rule (г): the bundled list of frequent PINs has a source, licence and date (ADR-027)', () => {
+    expect(COMMON_PINS).toHaveLength(100);
+    expect(COMMON_PINS.every((p) => /^\d{4}$/.test(p))).toBe(true);
+    expect(new Set(COMMON_PINS).size).toBe(100);
+    expect(weakPinSet(4).has('1357')).toBe(true); // есть в списке (г), не попадает под (а)–(в)
+    expect(COMMON_PINS_SOURCE.url).toMatch(/^https:\/\//);
+    expect(COMMON_PINS_SOURCE.license).toMatch(/MIT/);
+    expect(COMMON_PINS_SOURCE.retrieved).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it('applies an injected common-PIN list (rule (г))', () => {
     const common = ['1357', '2580', 'abcd', '123'];
     const set = weakPinSet(4, common);
     expect(set.has('1357') && set.has('2580')).toBe(true);
@@ -55,8 +66,10 @@ describe('pin: exact count matches brute force (ПР-07.3)', () => {
     }
   }
 
-  it('4-digit PIN with filter: 10^4 − 230 (F8)', () => {
-    expect(estimatePin({ length: 4, excludeWeak: true }).count).toBe(9770n);
+  it('4-digit PIN with filter: 10^4 − 230 − 32 (F8)', () => {
+    // (а)–(в) — 230 значений; список (г) добавляет ещё 32, не покрытых правилами.
+    expect(estimatePin({ length: 4, excludeWeak: true }).count).toBe(9738n);
+    expect(estimatePin({ length: 4, excludeWeak: true, commonPins: [] }).count).toBe(9770n);
   });
 
   it('no filter: log2(10^L) (F5)', () => {

@@ -1,4 +1,5 @@
 import { COMMON_PASSWORDS, COMMON_WORDS } from '../data/common-passwords';
+import { COMMON_PASSWORDS_XATO } from '../data/common-passwords-xato';
 import { toCodepoints } from './charsets';
 import { strengthLevel, type StrengthLevel } from './entropy';
 import { convertLayout } from './layout';
@@ -7,7 +8,8 @@ import { LIMITS } from './limits';
 /**
  * Оценка «своего пароля» (ФТ-14) в духе zxcvbn: поиск шаблонов, затем самое дешёвое для атакующего
  * разбиение (динамическое программирование по log₂ числа попыток). Только локально, без сети.
- * Списки слов — минимальный каркас; полные словари — О-07 / Э6.
+ * Списки: частые пароли набора Burnett/SecLists (ADR-027, предложение по О-07) + ручной seed проекта
+ * (в т. ч. русские слова) + частые слова; источники — docs/dictionaries/README.md.
  */
 export type WeaknessReason =
   | 'common-password'
@@ -43,9 +45,12 @@ export interface CheckResult {
 export const CHECK_ANALYZE_MAX = 128;
 
 const RANK = new Map<string, { rank: number; common: boolean }>();
-COMMON_PASSWORDS.forEach((w, i) => RANK.set(w, { rank: i + 1, common: true }));
-COMMON_WORDS.forEach((w, i) => {
-  if (!RANK.has(w)) RANK.set(w, { rank: COMMON_PASSWORDS.length + i + 1, common: false });
+// Ручной seed проекта идёт первым (он короткий и содержит самые частые EN/RU), затем — внешний список.
+for (const w of [...COMMON_PASSWORDS, ...COMMON_PASSWORDS_XATO]) {
+  if (!RANK.has(w)) RANK.set(w, { rank: RANK.size + 1, common: true });
+}
+COMMON_WORDS.forEach((w) => {
+  if (!RANK.has(w)) RANK.set(w, { rank: RANK.size + 1, common: false });
 });
 
 const LEET: Record<string, string> = {
