@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation } from 'react-router';
 import { ClipboardProvider } from './app/clipboard';
 import { CLIPBOARD_CHOICES, clearSiteData, DEFAULTS } from './app/settings';
 import { AppStateProvider, useSession, useSettings } from './app/state';
+import { useEffects } from './app/effects';
 import { switchLocalePath, useI18n, type MessageKey } from './i18n';
 import { applyTheme, type ThemeChoice } from './theme/theme';
 
@@ -27,7 +28,8 @@ const FOOTER: ReadonlyArray<readonly [string, MessageKey]> = [
 
 function useApplyUi() {
   const { settings } = useSettings();
-  const { theme, effects } = settings.ui;
+  const { theme } = settings.ui;
+  const { enabled: effects } = useEffects();
   useEffect(() => {
     const media = window.matchMedia?.('(prefers-color-scheme: dark)');
     const root = document.documentElement;
@@ -48,6 +50,7 @@ function Switches() {
   const [confirmReset, setConfirmReset] = useState(false);
   const [resetDone, setResetDone] = useState(false);
   const ui = settings.ui;
+  const effects = useEffects();
   return (
     <div className="switches" role="group" aria-label={t('switch.group')}>
       <NavLink
@@ -72,8 +75,9 @@ function Switches() {
         <input
           type="checkbox"
           role="switch"
-          checked={ui.effects}
-          onChange={(e) => update('ui', { effects: e.target.checked })}
+          checked={effects.enabled}
+          data-testid="effects-switch"
+          onChange={(e) => effects.setEnabled(e.target.checked)}
         />
         <span>{t('switch.effects')}</span>
       </label>

@@ -10,6 +10,8 @@ export default defineConfig({
     // Ни одного inline-скрипта: совместимо со строгой CSP (НФТ-БЕЗ-03).
     modulePreload: { polyfill: false },
     assetsInlineLimit: 0,
+    // Сцена Three.js (~135 КБ gzip) — отдельный ленивый чанк после интерактивности (ФТ-16.5).
+    chunkSizeWarningLimit: 600,
   },
   server: {
     port: 5173,

@@ -15,6 +15,8 @@ export default defineConfig({
       use: {
         ...devices['Desktop Chrome'],
         ...(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {}),
+        // WebGL в headless без GPU — программный SwiftShader (сцена Three.js, ФТ-16).
+        launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
       },
     },
   ],

@@ -9,7 +9,8 @@ import { useGenerated } from '../lib/useGenerated';
 import { BulkCard } from './BulkCard';
 import { HistoryCard } from './HistoryCard';
 import { LayoutCard } from './LayoutCard';
-import { LockStandIn } from './LockStandIn';
+import { LockCard } from './LockCard';
+import { RitualCard } from './RitualCard';
 import { ResultPanel, type Shown } from './ResultPanel';
 import { RulesCard } from './RulesCard';
 import { Scenarios } from './Scenarios';
@@ -104,7 +105,7 @@ export function GeneratorScreen({
   }, [engine.needsWordlist, lang]);
 
   const key = JSON.stringify([mode, settings[mode], appliedRules, wordlist?.id ?? null]);
-  const { result, error, regenerate } = useGenerated(engine, mode, key);
+  const { result, error, regenerate, seq } = useGenerated(engine, mode, key);
   const [shown, setShown] = useState<Shown | null>(null);
   const [value, setValue] = useState<string | null>(null);
 
@@ -140,12 +141,14 @@ export function GeneratorScreen({
         <Card title={t('settings.title')} className="settings">
           {panel}
         </Card>
-        <LockStandIn
+        <LockCard
           discs={discs}
           teeth={mode === 'password' ? teeth : null}
           bits={shown?.bits ?? null}
+          spin={seq}
         />
-        <Scenarios bits={shown?.bits ?? null} />
+        <Scenarios bits={shown?.bits ?? null} pulse={seq} />
+        {env ? null : <RitualCard onApply={regenerate} />}
         {mode === 'password' ? <RulesCard /> : null}
         <LayoutCard value={value} />
         <HistoryCard />

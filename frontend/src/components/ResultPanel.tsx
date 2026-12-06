@@ -145,7 +145,7 @@ export function ResultPanel({
         >
           {hidden ? t('result.show') : t('result.hide')}
         </button>
-        <button type="button" className="btn" onClick={onRegenerate}>
+        <button type="button" className="btn" onClick={() => onRegenerate()}>
           {t('result.more')}
         </button>
         <button

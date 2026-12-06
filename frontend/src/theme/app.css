@@ -880,18 +880,14 @@ fieldset legend {
   grid-column: 2;
 }
 
-/* Вал замка (заглушка Э5) */
+/* Вал замка (Э5: Three.js; CSS-схема — fallback) */
 .scene3d {
-  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 26px 24px 18px;
   overflow: hidden;
-  min-height: 420px;
-}
-.scene3d .cap {
-  position: absolute;
-  left: 30px;
-  top: 26px;
-  right: 30px;
-  z-index: 2;
+  min-height: 460px;
 }
 .cap b {
   font: 700 12.5px var(--tek);
@@ -905,7 +901,7 @@ fieldset legend {
 }
 .cyl {
   position: absolute;
-  inset: 90px 24px 110px;
+  inset: 0;
   display: grid;
   place-items: center;
   perspective: 700px;
@@ -947,12 +943,8 @@ fieldset legend {
   animation: none;
 }
 .scene3d .chip-row {
-  position: absolute;
-  left: 24px;
-  right: 24px;
-  bottom: 18px;
-  z-index: 2;
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   align-items: center;
 }
@@ -967,14 +959,85 @@ fieldset legend {
   color: var(--led);
   border-radius: 7px;
 }
-.legend3 {
+.scene-frame {
+  position: relative;
+  flex: 1;
+  min-height: 260px;
+  margin: 0 -24px;
+}
+.host.webgl {
   position: absolute;
-  left: 24px;
-  right: 24px;
-  bottom: 66px;
-  z-index: 2;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.host.webgl.on {
+  opacity: 1;
+}
+.scene-ctl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  align-items: center;
+}
+.scene2d .scene-ctl {
+  margin-top: 10px;
+}
+.scene-ctl .note {
+  margin: 0;
+}
+.legend3 {
+  margin: 0;
   font-size: 12.5px;
   color: var(--muted);
+}
+
+/* Ритуал (ФТ-20) */
+.ritual {
+  grid-column: span 4;
+}
+.ritual .pad {
+  position: relative;
+  height: 96px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  margin: 10px 0;
+  color: var(--lcdm);
+  font-size: 13px;
+  background:
+    radial-gradient(
+      circle at var(--px, 50%) var(--py, 50%),
+      rgba(255, 91, 20, 0.28),
+      transparent 45%
+    ),
+    var(--lcd);
+  box-shadow: inset 0 3px 12px rgba(0, 0, 0, 0.6);
+  touch-action: none;
+  user-select: none;
+  overflow: hidden;
+  cursor: crosshair;
+}
+.ritual .pad .trail {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.ritual .pad span {
+  position: relative;
+  pointer-events: none;
+}
+.ritual .meter {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--edge);
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+.ritual .meter i {
+  display: block;
+  height: 100%;
+  background: var(--led);
 }
 
 /* Сценарии */
@@ -983,6 +1046,7 @@ fieldset legend {
   padding: 0 14px;
 }
 .scene2d .host {
+  position: relative;
   min-height: 150px;
   padding: 14px;
   background: var(--lcd);
@@ -990,14 +1054,31 @@ fieldset legend {
   box-shadow: inset 0 3px 12px rgba(0, 0, 0, 0.6);
   display: grid;
   gap: 10px;
-  align-content: center;
+  align-content: start;
 }
 .bar {
   display: grid;
   grid-template-columns: 92px 1fr;
   gap: 10px;
   align-items: center;
+  height: 28px;
   font-size: 11.5px;
+  color: var(--lcdm);
+}
+.scene2d .pixi {
+  position: absolute;
+  left: 116px;
+  right: 14px;
+  top: 14px;
+  height: 142px;
+  pointer-events: none;
+}
+.bars.live .bar i {
+  visibility: hidden;
+}
+.scene2d .axis {
+  margin: 0;
+  font: 500 11px var(--mono);
   color: var(--lcdm);
 }
 .bar i {
@@ -1012,6 +1093,7 @@ fieldset legend {
   position: relative;
   height: 16px;
   margin-left: 102px;
+  margin-top: 2px;
   border-top: 1px dashed #3a3833;
   font: 500 11px var(--mono);
   color: var(--lcdm);
@@ -1019,7 +1101,8 @@ fieldset legend {
 .bar-scale span {
   position: absolute;
   top: 2px;
-  transform: translateX(-50%);
+  padding-left: 4px;
+  border-left: 1px solid var(--lcdm);
   white-space: nowrap;
 }
 .scen-table table {

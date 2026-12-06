@@ -22,11 +22,11 @@ export const FORBIDDEN = [
   ],
   [/взлом\s+исключ|гарантированн|guaranteed/i, 'Б.2 гарантии'],
   [
-    /(ритуал|движени[ея]\s+мыш|жест)[^.]{0,60}(стойче|надёжнее|надежнее|случайнее|усилива)/i,
+    /(ритуал|движени[ея]\s+мыш|жест|перемешивани)[^.]{0,60}(стойче|надёжнее|надежнее|случайнее|усилива|безопаснее|сильнее)/i,
     'Б.1 обещания ритуала',
   ],
   [
-    /(stronger|more\s+random|boosts?\s+entropy)[^.]{0,40}(mouse|gesture|ritual)|(mouse|gesture|ritual)[^.]{0,40}(stronger|more\s+random|boosts?\s+entropy)/i,
+    /(stronger|more\s+random|boosts?\s+entropy)[^.]{0,40}(mouse|gesture|ritual|mixing)|(mouse|gesture|ritual|mixing)[^.]{0,40}(stronger|safer|more\s+random|boosts?\s+entropy)/i,
     'Б.1 обещания ритуала',
   ],
   [/никогда\s+ничего\s+не\s+логир|never\s+log\s+anything/i, 'Б.5 «ничего не логируем»'],

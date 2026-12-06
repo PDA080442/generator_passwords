@@ -14,6 +14,7 @@ import {
   type CharSet,
   type Estimate,
   type Generated,
+  type RandomSource,
   type SiteConstraints,
   type Wordlist,
 } from '@gp/generator-core';
@@ -27,7 +28,8 @@ export type Mode = 'password' | 'passphrase' | 'pin' | 'template';
 export interface Engine {
   estimate: Estimate | null;
   error: CoreError | null;
-  generate: () => Generated;
+  /** `source` — только для ритуала (ФТ-20): crypto.getRandomValues ⊕ поток ритуала. */
+  generate: (source?: RandomSource) => Generated;
   /** Нужен словарь, который ещё не загружен. */
   needsWordlist: boolean;
 }
@@ -101,7 +103,7 @@ export function buildEngine(
     return {
       estimate: est.value,
       error: null,
-      generate: () => generatePassword(opts),
+      generate: (src) => generatePassword(opts, src),
       needsWordlist: false,
     };
   }
@@ -116,7 +118,7 @@ export function buildEngine(
     return {
       estimate: est.value,
       error: null,
-      generate: () => generatePin(o),
+      generate: (src) => generatePin(o, src),
       needsWordlist: false,
     };
   }
@@ -149,7 +151,7 @@ export function buildEngine(
     return {
       estimate: est.value,
       error: null,
-      generate: () => generatePassphrase(o),
+      generate: (src) => generatePassphrase(o, src),
       needsWordlist: false,
     };
   }
@@ -177,7 +179,7 @@ export function buildEngine(
   return {
     estimate: est.value,
     error: null,
-    generate: () => generateFromTemplate(o),
+    generate: (src) => generateFromTemplate(o, src),
     needsWordlist: false,
   };
 }

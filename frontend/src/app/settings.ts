@@ -45,7 +45,10 @@ export interface TemplateSettings {
 
 export interface UiSettings {
   theme: 'system' | 'light' | 'dark';
-  effects: boolean;
+  /** Эффекты сцен (ФТ-16.7): 'auto' = включены, если нет `prefers-reduced-motion`. */
+  effects: 'auto' | 'on' | 'off';
+  /** Графический пресет сцен (ФТ-16.8): ручной выбор имеет приоритет над автоопределением. */
+  graphics: 'auto' | 'low' | 'medium' | 'high';
   /** 0 — автоочистка выключена (ФТ-10.1). По умолчанию 60 с (Р-10). */
   clipboardSeconds: number;
   speechRate: number;
@@ -90,7 +93,8 @@ export const DEFAULTS: Settings = Object.freeze({
   template: { pattern: 'W-W-W-dd-s', ambiguous: false, layoutSafe: false },
   ui: {
     theme: 'system',
-    effects: true,
+    effects: 'auto',
+    graphics: 'auto',
     clipboardSeconds: 60,
     speechRate: 1,
     noSpeech: false,
@@ -144,7 +148,8 @@ export const SCHEMA: { [S in keyof Settings]: { [K in keyof Settings[S]]: Valida
   template: { pattern: str(LIMITS.template.maxLength), ambiguous: bool, layoutSafe: bool },
   ui: {
     theme: oneOf('system', 'light', 'dark'),
-    effects: bool,
+    effects: oneOf('auto', 'on', 'off'),
+    graphics: oneOf('auto', 'low', 'medium', 'high'),
     clipboardSeconds: oneOf(...CLIPBOARD_CHOICES),
     speechRate: num(0.5, 2),
     noSpeech: bool,
@@ -158,11 +163,17 @@ function isObject(v: unknown): v is Record<string, unknown> {
 }
 
 /** Мягкая проверка для localStorage: неверные поля → значения по умолчанию (ФТ-23.2). */
-export function sanitize(raw: unknown): Settings {
+export function sanitize(input: unknown): Settings {
+  const raw: unknown = input;
   const out = structuredClone(DEFAULTS) as unknown as Record<string, Record<string, unknown>>;
   if (!isObject(raw)) return out as unknown as Settings;
+  let obj: Record<string, unknown> = raw;
+  // Миграция Э4 → Э5: `ui.effects` был boolean (false → 'off', true → 'auto').
+  if (isObject(obj.ui) && typeof obj.ui.effects === 'boolean') {
+    obj = { ...obj, ui: { ...obj.ui, effects: obj.ui.effects ? 'auto' : 'off' } };
+  }
   for (const section of Object.keys(SCHEMA) as (keyof Settings)[]) {
-    const src = raw[section];
+    const src = obj[section];
     if (!isObject(src)) continue;
     const rules = SCHEMA[section] as Record<string, Validator>;
     for (const [key, ok] of Object.entries(rules)) {

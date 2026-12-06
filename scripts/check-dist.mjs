@@ -26,6 +26,25 @@ for (const file of htmlFiles) {
   }
 }
 
+// НФТ-ПР-04 / ФТ-16.5: первый чанк ≤ 200 КБ gzip, тяжёлые сцены — не в нём и не в preload.
+import { gzipSync } from 'node:zlib';
+const index = join(root, 'index.html');
+try {
+  const html = readFileSync(index, 'utf8');
+  const entry = html.match(/<script[^>]+src="\/?([^"]+\.js)"/)?.[1];
+  if (entry) {
+    const code = readFileSync(join(root, entry));
+    const kb = gzipSync(code).length / 1024;
+    if (kb > 200) problems.push(`${entry}: ${kb.toFixed(1)} KB gzip > 200 KB`);
+    if (/WebGLRenderer|PIXI\.|new Application\(/.test(code.toString()))
+      problems.push(`${entry}: сцены Three/Pixi попали в первый чанк`);
+  }
+  if (/modulepreload[^>]+(lockScene|pixiApp|scenariosScene|ritualPad)/.test(html))
+    problems.push('index.html: preload тяжёлой сцены');
+} catch {
+  /* нет index.html — сообщит проверка ниже */
+}
+
 if (htmlFiles.length === 0) problems.push(`${root}: no HTML files found`);
 if (problems.length) {
   console.error(problems.join('\n'));

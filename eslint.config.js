@@ -106,6 +106,41 @@ export default tseslint.config(
     },
   },
   {
+    // ФТ-16.3 / ПР-16.7 / ИНВ-07: сцены изолированы от пароля. Им разрешено импортировать только
+    // three, pixi.js и соседние модули scenes/. Ни ядра генерации, ни состояния приложения, ни
+    // буфера обмена, ни сети, ни хранилищ.
+    files: ['frontend/src/scenes/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^(?!three(/|$)|pixi\\.js(/unsafe-eval)?$|\\./)',
+              message:
+                'ПР-16.7: сцены получают только числа; импорт разрешён лишь three, pixi.js и ./',
+            },
+          ],
+        },
+      ],
+      'no-restricted-globals': [
+        'error',
+        { name: 'localStorage', message: 'ИНВ-04.' },
+        { name: 'sessionStorage', message: 'ИНВ-04.' },
+        { name: 'indexedDB', message: 'ИНВ-04.' },
+        { name: 'fetch', message: 'ФТ-16.3: сцены не ходят в сеть.' },
+        { name: 'XMLHttpRequest', message: 'ФТ-16.3: сцены не ходят в сеть.' },
+        { name: 'WebSocket', message: 'ФТ-16.3: сцены не ходят в сеть.' },
+      ],
+      'no-restricted-properties': [
+        'error',
+        ...noInsecureRandom,
+        { object: 'navigator', property: 'clipboard', message: 'ФТ-16.3.' },
+        { object: 'navigator', property: 'sendBeacon', message: 'ФТ-16.3.' },
+      ],
+    },
+  },
+  {
     files: ['frontend/public/**/*.js'],
     languageOptions: { sourceType: 'script' },
   },

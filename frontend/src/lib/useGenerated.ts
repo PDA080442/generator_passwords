@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CoreError, type Generated } from '@gp/generator-core';
+import { CoreError, type Generated, type RandomSource } from '@gp/generator-core';
 import type { Engine } from './engine';
 import { useSession } from '../app/state';
 
@@ -8,10 +8,10 @@ interface Out {
   error: CoreError | null;
 }
 
-function run(e: Engine): Out {
+function run(e: Engine, source?: RandomSource): Out {
   if (e.error || e.needsWordlist) return { result: null, error: e.error };
   try {
-    return { result: e.generate(), error: null };
+    return { result: e.generate(source), error: null };
   } catch (err) {
     return {
       result: null,
@@ -29,13 +29,22 @@ export function useGenerated(engine: Engine, mode: string, key: string) {
   const { historyEnabled, addHistory } = useSession();
   const [out, setOut] = useState<Out>(() => run(engine));
   const [prevKey, setPrevKey] = useState(key);
+  /** Номер генерации — только для анимации сцен (поворот дисков); с паролем не связан. */
+  const [seq, setSeq] = useState(0);
   if (key !== prevKey) {
     // «Подстройка состояния при смене пропсов» (react.dev): без лишнего эффекта и кадра со старым значением.
     setPrevKey(key);
     setOut(run(engine));
+    setSeq((n) => n + 1);
   }
 
-  const regenerate = useCallback(() => setOut(run(engine)), [engine]);
+  const regenerate = useCallback(
+    (source?: RandomSource) => {
+      setOut(run(engine, source));
+      setSeq((n) => n + 1);
+    },
+    [engine],
+  );
 
   const recorded = useRef<Generated | null>(null);
   useEffect(() => {
@@ -44,5 +53,5 @@ export function useGenerated(engine: Engine, mode: string, key: string) {
     addHistory(out.result.value, mode);
   }, [out.result, historyEnabled, addHistory, mode]);
 
-  return { result: out.result, error: out.error, regenerate };
+  return { result: out.result, error: out.error, regenerate, seq };
 }
