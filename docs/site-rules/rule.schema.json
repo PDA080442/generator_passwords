@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/PDA080442/generator_passwords/docs/site-rules/rule.schema.json",
+  "title": "Машиночитаемое правило пароля сервиса (ТЗ §10.3)",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "minLength": { "type": "integer", "minimum": 1, "maximum": 256 },
+    "maxLength": { "type": "integer", "minimum": 1, "maximum": 256 },
+    "required": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "enum": ["lower", "upper", "digit", "special"] }
+    },
+    "allowedSpecials": { "type": "string", "maxLength": 128 },
+    "forbiddenChars": { "type": "string", "maxLength": 128 },
+    "maxConsecutive": { "type": "integer", "minimum": 1, "maximum": 256 },
+    "noSpaces": { "type": "boolean" },
+    "asciiOnly": { "type": "boolean" },
+    "notes": { "type": "string", "maxLength": 1000 }
+  }
+}

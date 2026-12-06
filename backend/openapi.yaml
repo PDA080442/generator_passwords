@@ -1,0 +1,370 @@
+openapi: 3.0.3
+info:
+  title: Password generator API
+  version: 1.0.0
+  description: Справочник правил сайтов и шифртекст одноразовых ссылок. Паролей не
+    принимает.
+paths:
+  /api/v1/csp-report/:
+    post:
+      operationId: csp_report_create
+      summary: 'API-07: отчёт CSP (Report-Only этап)'
+      tags:
+      - csp-report
+      requestBody:
+        content:
+          application/csp-report:
+            schema:
+              type: object
+              additionalProperties: {}
+          application/reports+json:
+            schema:
+              type: object
+              additionalProperties: {}
+      security:
+      - {}
+      responses:
+        '204':
+          description: accepted
+        '413':
+          description: No response body
+  /api/v1/health/:
+    get:
+      operationId: health_retrieve
+      summary: 'API-01: проверка живости'
+      tags:
+      - health
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+          description: ''
+  /api/v1/secure-links/:
+    post:
+      operationId: secure_links_create
+      summary: 'API-04: создать одноразовую ссылку (только шифртекст и метаданные)'
+      tags:
+      - secure-links
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SecureLinkCreate'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecureLinkCreated'
+          description: ''
+        '400':
+          description: application/problem+json
+        '413':
+          description: application/problem+json
+        '429':
+          description: application/problem+json
+  /api/v1/secure-links/{link_id}/meta/:
+    get:
+      operationId: secure_links_meta_retrieve
+      summary: 'API-05: метаданные ссылки без шифртекста; состояние не меняется'
+      parameters:
+      - in: path
+        name: link_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - secure-links
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecureLinkMeta'
+          description: ''
+        '404':
+          description: application/problem+json
+        '429':
+          description: application/problem+json
+  /api/v1/secure-links/{link_id}/open:
+    post:
+      operationId: secure_links_open_create
+      description: 'POST, не GET: предпросмотрщики ссылок не сжигают секрет (ДТ-05).'
+      summary: 'API-06: выдать шифртекст; burn-ссылка сгорает при выдаче'
+      parameters:
+      - in: path
+        name: link_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - secure-links
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecureLinkOpened'
+          description: ''
+        '404':
+          description: application/problem+json
+        '410':
+          description: application/problem+json
+        '429':
+          description: application/problem+json
+  /api/v1/site-rules/:
+    get:
+      operationId: site_rules_list
+      summary: 'API-02: опубликованные правила сайтов'
+      tags:
+      - site-rules
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SiteRule'
+          description: ''
+  /api/v1/site-rules/{slug}/:
+    get:
+      operationId: site_rules_retrieve
+      summary: 'API-03: одно опубликованное правило'
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - site-rules
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteRule'
+          description: ''
+        '404':
+          description: problem+json
+components:
+  schemas:
+    AlgEnum:
+      enum:
+      - A256GCM
+      type: string
+      description: '* `A256GCM` - A256GCM'
+    Health:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+      - status
+    RequiredEnum:
+      enum:
+      - lower
+      - upper
+      - digit
+      - special
+      type: string
+      description: |-
+        * `lower` - lower
+        * `upper` - upper
+        * `digit` - digit
+        * `special` - special
+    Rule:
+      type: object
+      description: Схема правила — docs/site-rules/rule.schema.json.
+      properties:
+        minLength:
+          type: integer
+        maxLength:
+          type: integer
+        required:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequiredEnum'
+        allowedSpecials:
+          type: string
+        forbiddenChars:
+          type: string
+        maxConsecutive:
+          type: integer
+        noSpaces:
+          type: boolean
+        asciiOnly:
+          type: boolean
+        notes:
+          type: string
+    SecureLinkCreate:
+      type: object
+      description: 'Неизвестные поля отвергаются: сервер не примет случайно «password»/«key»
+        (ИНВ-12).'
+      properties:
+        v:
+          allOf:
+          - $ref: '#/components/schemas/VEnum'
+          description: |-
+            Версия протокола
+
+            * `1` - 1
+        alg:
+          $ref: '#/components/schemas/AlgEnum'
+        iv:
+          type: string
+          description: base64url, 12 байт
+          maxLength: 32
+        ciphertext:
+          type: string
+          description: base64url, шифртекст AES-GCM с тегом
+          maxLength: 6000
+        ttl_seconds:
+          $ref: '#/components/schemas/TtlSecondsEnum'
+        burn_after_read:
+          type: boolean
+          default: true
+      required:
+      - alg
+      - ciphertext
+      - iv
+      - ttl_seconds
+      - v
+    SecureLinkCreated:
+      type: object
+      properties:
+        id:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+      required:
+      - expires_at
+      - id
+    SecureLinkMeta:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/StatusEnum'
+        expires_at:
+          type: string
+          format: date-time
+        burn_after_read:
+          type: boolean
+      required:
+      - burn_after_read
+      - expires_at
+      - status
+    SecureLinkOpened:
+      type: object
+      properties:
+        v:
+          type: integer
+        alg:
+          type: string
+        iv:
+          type: string
+          description: base64url
+        ciphertext:
+          type: string
+          description: base64url
+        burn_after_read:
+          type: boolean
+        expires_at:
+          type: string
+          format: date-time
+      required:
+      - alg
+      - burn_after_read
+      - ciphertext
+      - expires_at
+      - iv
+      - v
+    SiteRule:
+      type: object
+      properties:
+        slug:
+          type: string
+          readOnly: true
+          pattern: ^[-a-zA-Z0-9_]+$
+        service_name_ru:
+          type: string
+          readOnly: true
+        service_name_en:
+          type: string
+          readOnly: true
+        service_url:
+          type: string
+          format: uri
+          readOnly: true
+        rule:
+          allOf:
+          - $ref: '#/components/schemas/Rule'
+          readOnly: true
+        source_url:
+          type: string
+          format: uri
+          readOnly: true
+        source_quote:
+          type: string
+          readOnly: true
+        source_attachment:
+          type: string
+          readOnly: true
+        verified_on:
+          type: string
+          format: date
+          readOnly: true
+        verified_by:
+          type: string
+          readOnly: true
+      required:
+      - rule
+      - service_name_en
+      - service_name_ru
+      - service_url
+      - slug
+      - source_attachment
+      - source_quote
+      - source_url
+      - verified_by
+      - verified_on
+    StatusEnum:
+      enum:
+      - active
+      - consumed
+      type: string
+      description: |-
+        * `active` - active
+        * `consumed` - consumed
+    TtlSecondsEnum:
+      enum:
+      - 3600
+      - 86400
+      - 604800
+      type: integer
+      description: |-
+        * `3600` - 3600
+        * `86400` - 86400
+        * `604800` - 604800
+    VEnum:
+      enum:
+      - 1
+      type: integer
+      description: '* `1` - 1'

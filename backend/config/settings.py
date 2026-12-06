@@ -51,6 +51,12 @@ INSTALLED_APPS = [
     "secure_links",
 ]
 
+# Нестандартный путь админки (ФТ-27.1). Вне dev/test обязателен и не может быть «admin/».
+ADMIN_PATH = os.environ.get("DJANGO_ADMIN_PATH", "" if IS_DEPLOYED else "gp-admin/").strip("/")
+if not ADMIN_PATH or ADMIN_PATH == "admin":
+    raise ImproperlyConfigured("DJANGO_ADMIN_PATH must be set to a non-default path")
+ADMIN_PATH += "/"
+
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -59,6 +65,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "api.middleware.ApiResponseHardeningMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -103,6 +110,22 @@ STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+# Кэш: разделяемый между экземплярами (throttling, ТЗ §11.2). На стенде/проде — таблица в PostgreSQL
+# (`manage.py createcachetable`), в dev/test — память процесса.
+_cache_backend = os.environ.get("DJANGO_CACHE", "db" if IS_DEPLOYED else "locmem")
+CACHES = {
+    "default": (
+        {"BACKEND": "django.core.cache.backends.db.DatabaseCache", "LOCATION": "gp_cache"}
+        if _cache_backend == "db"
+        else {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "gp"}
+    )
+}
+
+
+def _rate(name: str, default: str) -> str:
+    return os.environ.get(f"DJANGO_RATE_{name.upper()}", default)
+
+
 # Публичный API без cookie/сессий и без CSRF-сессий (ДТ-15); сессии — только для админки.
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [],
@@ -110,8 +133,31 @@ REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    "EXCEPTION_HANDLER": "api.problems.problem_exception_handler",
     "UNAUTHENTICATED_USER": None,
+    # Сколько доверенных обратных прокси перед Django (IP для throttling).
+    # Caddy на стенде/проде — 1.
+    "NUM_PROXIES": int(os.environ.get("DJANGO_NUM_PROXIES", "1" if IS_DEPLOYED else "0")),
+    # Стартовые значения ТЗ §11.2; уточняются на стенде.
+    "DEFAULT_THROTTLE_RATES": {
+        "secure_link_create_burst": _rate("secure_link_create_burst", "10/min"),
+        "secure_link_create_day": _rate("secure_link_create_day", "300/day"),
+        "secure_link_open": _rate("secure_link_open", "30/min"),
+        "secure_link_meta": _rate("secure_link_meta", "60/min"),
+        "site_rules": _rate("site_rules", "600/min"),
+        "csp_report": _rate("csp_report", "60/min"),
+        "health": _rate("health", "120/min"),
+    },
 }
+
+# Одноразовые ссылки (ФТ-22, О-11 — рекомендация, ждёт решения владельца; ADR-018).
+SECURE_LINK_TTLS = (3600, 86400, 604800)
+SECURE_LINK_MAX_CIPHERTEXT = 4096
+SECURE_LINK_MIN_CIPHERTEXT = 32
+SECURE_LINK_MAX_BODY = 8 * 1024
+
+# Карточки правил сайтов (ДТ-02).
+SITE_RULES_DIR = Path(os.environ.get("SITE_RULES_DIR", BASE_DIR.parent / "docs" / "site-rules"))
 SPECTACULAR_SETTINGS = {
     "TITLE": "Password generator API",
     "DESCRIPTION": "Справочник правил сайтов и шифртекст одноразовых ссылок. Паролей не принимает.",
@@ -137,12 +183,19 @@ if IS_DEPLOYED:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
 
-# Логи без тел запросов и без query (ТЗ §11.2, ИНВ-02).
+# Логи без тел запросов и без query (ТЗ §11.2, ИНВ-02): фильтр вырезает request-объекты и query.
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
+    "filters": {"redact": {"()": "api.logging.RedactingFilter"}},
     "formatters": {"plain": {"format": "%(asctime)s %(levelname)s %(name)s %(message)s"}},
-    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "plain"}},
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "plain",
+            "filters": ["redact"],
+        }
+    },
     "root": {"handlers": ["console"], "level": os.environ.get("DJANGO_LOG_LEVEL", "INFO")},
     "loggers": {"django.request": {"level": "ERROR"}, "django.server": {"level": "WARNING"}},
 }
