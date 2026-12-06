@@ -37,7 +37,11 @@ export default defineConfig({
         launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
       },
     },
-  ],
+    // Матрица ДТ-14 (Э9): Firefox и WebKit (движок Safari) — по PW_BROWSERS=chromium,firefox,webkit.
+    // Это не замена настоящим Safari/iOS и Firefox на устройствах (docs/qa/browsers.md).
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+  ].filter((p) => (process.env.PW_BROWSERS ?? 'chromium').split(',').includes(p.name)),
   ...(remote
     ? {}
     : {

@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { allowClipboard } from './fixtures/clipboard';
 
 // ТСТ-09: axe-core на основных маршрутах в обеих темах.
 const PATHS = [
@@ -45,8 +46,12 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 }
 
-test('keyboard: skip link, mode switch and copy are reachable', async ({ page, context }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+test('keyboard: skip link, mode switch and copy are reachable', async ({
+  browserName,
+  page,
+  context,
+}) => {
+  await allowClipboard(context, browserName);
   await page.route('**/api/v1/site-rules/', (r) => r.fulfill({ json: [] }));
   await page.goto('/');
   await page.keyboard.press('Tab');

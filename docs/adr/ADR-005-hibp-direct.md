@@ -47,7 +47,14 @@ fetch('https://api.pwnedpasswords.com/range/21BD1', {
 })
 ```
 Результат: `status 200`, ответ доступен JS (2 099 строк, из них 174 строки паддинга с `:0`). Preflight
-с `Add-Padding` прошёл. Firefox и Safari на стенде не проверялись — повторить вручную в Э9 (ДТ-14).
+с `Add-Padding` прошёл.
+
+### 4. Э9: движки Playwright 1.65.2 через UI сайта (`e2e/hibp-live.spec.ts`, `GP_LIVE_HIBP=1`)
+Локальный превью (`serve-dist`, прод-CSP), `/check`, пароль `password`, кнопка «Проверить в утечках»:
+Google Chrome 156.0.8078.47, Firefox 159.0 (Playwright), WebKit 27.2 (Playwright) — ответ `200`,
+доступен JS, на экране число совпадений > 0 (ПР-15.2), сетевой инвариант зелёный (в сеть ушёл только
+префикс). Это **движки**, а не Safari на macOS/iOS и не Firefox на пользовательских ОС: проверка на
+реальных устройствах остаётся ручной (`docs/qa/browsers.md`, ПР-15.4).
 
 ## Решение
 1. Клиент обращается к `https://api.pwnedpasswords.com/range/<5 HEX>` напрямую, **только по явному действию**.

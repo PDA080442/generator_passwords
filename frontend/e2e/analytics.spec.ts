@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures/network-invariant';
+import { allowClipboard } from './fixtures/clipboard';
 
 // Приёмник аналитики есть только у локальной сборки build:e2e; на стенде аналитика выключена (О-04).
 test.skip(
@@ -19,11 +20,12 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('ПР-26.1: generator flow sends only allowlisted events without values', async ({
+  browserName,
   page,
   context,
   network,
 }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await allowClipboard(context, browserName);
   await page.goto('/');
   const result = page.getByTestId('result');
   await expect(result).toBeVisible();

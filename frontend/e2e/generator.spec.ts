@@ -1,16 +1,18 @@
 import { createHash } from 'node:crypto';
 import { expect, test } from './fixtures/network-invariant';
+import { allowClipboard, readClipboard } from './fixtures/clipboard';
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/v1/site-rules/', (r) => r.fulfill({ json: [] }));
 });
 
 test('generate, regenerate, copy: values never reach the network', async ({
+  browserName,
   page,
   context,
   network,
 }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await allowClipboard(context, browserName);
   await page.goto('/');
   const result = page.getByTestId('result');
   const first = (await result.textContent()) ?? '';
@@ -22,7 +24,7 @@ test('generate, regenerate, copy: values never reach the network', async ({
   network.secrets.add(second);
   await page.getByRole('button', { name: 'Скопировать' }).first().click();
   await expect(page.getByTestId('clip-status')).toHaveAttribute('data-status', 'copied');
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(second);
+  expect(await readClipboard(page, browserName)).toBe(second);
   // Пароль не в URL и не в localStorage (ИНВ-02/04).
   expect(page.url()).not.toContain(second);
   const storage = await page.evaluate(() => JSON.stringify({ ...localStorage }));
@@ -49,19 +51,25 @@ test('works offline after load (ФТ-01, НФТ)', async ({ page, context, netwo
   await context.setOffline(false);
 });
 
-test('settings link restores options but not the password', async ({ page, context, network }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+test('settings link restores options but not the password', async ({
+  browserName,
+  page,
+  context,
+  network,
+}) => {
+  await allowClipboard(context, browserName);
   await page.goto('/');
   await page.getByRole('spinbutton', { name: 'Длина' }).fill('31');
   const value = (await page.getByTestId('result').textContent()) ?? '';
   network.secrets.add(value);
   await page.getByRole('button', { name: 'Ссылка на настройки' }).click();
-  const link = await page.evaluate(() => navigator.clipboard.readText());
+  const link = await readClipboard(page, browserName);
   expect(link).toMatch(/#s=v1\./);
   expect(link).not.toContain(value);
   await page.evaluate(() => localStorage.clear());
   await page.goto('about:blank');
   await page.goto(link);
+  await expect(page.locator('html')).toHaveAttribute('data-hydrated', '1', { timeout: 15_000 });
   await expect(page.getByRole('spinbutton', { name: 'Длина' })).toHaveValue('31');
   expect(page.url()).not.toContain('#s=');
   await expect(page.getByTestId('result')).not.toHaveText(value);
@@ -231,6 +239,8 @@ test('Wi-Fi QR card renders an SVG locally', async ({ page, network }) => {
 
 test('theme switch persists without flashing to the default', async ({ page }) => {
   await page.goto('/');
+  // До гидратации у пререндеренного HTML нет обработчиков (окно — загрузка чанка страницы).
+  await expect(page.locator('html')).toHaveAttribute('data-hydrated', '1');
   await page.getByLabel('Тема').selectOption('dark');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.reload();

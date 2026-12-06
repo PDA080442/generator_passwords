@@ -1,4 +1,4 @@
-import { StrictMode, type ReactNode } from 'react';
+import { StrictMode, useEffect, type ReactNode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { RouterProvider, createBrowserRouter } from 'react-router';
 import '@fontsource/tektur/cyrillic-500.css';
@@ -20,6 +20,7 @@ if (root) {
   const app = (
     <StrictMode>
       <RouterProvider router={createBrowserRouter(routes)} />
+      <HydratedMark />
     </StrictMode>
   );
   // Пререндеренная страница (ФТ-25.1) гидратируется; оболочка `/s/:id` и dev-сервер — обычный рендер.
@@ -41,4 +42,12 @@ function hydrate(root: HTMLElement, app: ReactNode) {
       document.documentElement.dataset.hydrationRecovered = '1';
     },
   });
+}
+
+/** `html[data-hydrated]` — страница интерактивна (для e2e и ручного QA; данных не несёт). */
+function HydratedMark() {
+  useEffect(() => {
+    document.documentElement.dataset.hydrated = '1';
+  }, []);
+  return null;
 }
