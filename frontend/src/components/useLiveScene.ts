@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { whenIdle } from '../scenes/lazy';
 import { detectQuality, isWeakDevice, readDeviceHints } from '../scenes/quality';
+import { useHydrated } from '../lib/hydration';
 import type { FallbackReason, Quality, SceneHandle, SceneOptions } from '../scenes/types';
 import type { Settings } from '../app/settings';
 
@@ -27,7 +28,9 @@ export function useLiveScene<I, H extends SceneHandle<I>>(
   const [fail, setFail] = useState<{ attempt: number; reason: FallbackReason } | null>(null);
   const [attempt, setAttempt] = useState(0);
 
-  const hints = readDeviceHints();
+  // До гидратации — нейтральные подсказки, как при пререндере (иначе атрибуты HTML разойдутся).
+  const hydrated = useHydrated();
+  const hints = hydrated ? readDeviceHints() : {};
   const auto = o.graphics === 'auto';
   const weak = auto && isWeakDevice(hints);
   const initialQuality: Quality = o.graphics === 'auto' ? detectQuality(hints) : o.graphics;

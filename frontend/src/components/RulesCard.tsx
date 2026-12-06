@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react';
+import { track } from '../app/analytics';
 import {
   LIMITS,
   PRESETS,
@@ -287,13 +288,14 @@ export function RulesCard() {
               type="button"
               key={s.slug}
               className={`chip${applied?.label === name ? ' on' : ''}`}
-              onClick={() =>
+              onClick={() => {
                 apply({
                   constraints: serviceConstraints(s.rule),
                   label: name,
                   source: { url: s.source_url, verifiedOn: s.verified_on },
-                })
-              }
+                });
+                track('site_rule_applied', { slug: s.slug });
+              }}
             >
               {name}
             </button>

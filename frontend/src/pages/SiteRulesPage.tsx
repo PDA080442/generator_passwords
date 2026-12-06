@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router';
+import { track } from '../app/analytics';
 import { Card, Notice } from '../components/ui';
 import { serviceConstraints, useApplyRules, useSiteRules } from '../components/RulesCard';
 import { useI18n } from '../i18n';
@@ -50,6 +51,7 @@ export default function SiteRulesPage() {
                           label: name,
                           source: { url: r.source_url, verifiedOn: r.verified_on },
                         });
+                        track('site_rule_applied', { slug: r.slug });
                         void navigate(href('/'));
                       }}
                     >

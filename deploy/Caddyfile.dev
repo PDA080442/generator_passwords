@@ -2,11 +2,12 @@
 :8080 {
 	log {
 		# Логируем без query-строки и тел (ТЗ §11.2).
+		# Caddy ≥2.8: поля фильтруются в блоке fields; query вырезается целиком.
 		format filter {
-			request>uri query {
-				delete
+			fields {
+				request>uri regexp "\?.*$" ""
+				request>headers delete
 			}
-			request>headers delete
 		}
 	}
 	handle /api/* {

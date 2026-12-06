@@ -46,7 +46,8 @@ for (const path of PATHS) {
 
 test('unknown route shows 404 page', async ({ page, network }) => {
   void network;
-  await page.goto('/definitely-not-a-page');
+  const res = await page.goto('/definitely-not-a-page');
+  expect(res?.status()).toBe(404);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/не найдена/);
 });
 

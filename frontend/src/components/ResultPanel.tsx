@@ -22,6 +22,7 @@ export function ResultPanel({
   error,
   estimate,
   onRegenerate,
+  onCopy,
   caption,
   onShown,
   onValue,
@@ -30,6 +31,8 @@ export function ResultPanel({
   error: CoreError | null;
   estimate: Estimate | null;
   onRegenerate: () => void;
+  /** Только для аналитики (событие `copy` без значения). */
+  onCopy?: () => void;
   caption?: string;
   onShown?: (s: Shown | null) => void;
   /** Текущее значение (в т.ч. отредактированное) — для блоков раскладки, экспорта, передачи. */
@@ -120,7 +123,11 @@ export function ResultPanel({
           type="button"
           className="btn primary"
           disabled={value === null}
-          onClick={() => value !== null && void copySecret(value)}
+          onClick={() => {
+            if (value === null) return;
+            void copySecret(value);
+            onCopy?.();
+          }}
         >
           <svg className="ic" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
             <rect

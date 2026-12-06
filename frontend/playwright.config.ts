@@ -1,6 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
 
-/** E2E против собранного фронта (`vite preview`). Матрица браузеров — ДТ-14 (расширяется в Э9). */
+/**
+ * E2E против собранного фронта: `npm run build:e2e` (аналитика включена на тестовый приёмник),
+ * затем `scripts/serve-dist.mjs` — те же правила маршрутов, 404 и CSP, что в прод-конфиге Caddy.
+ * Матрица браузеров — ДТ-14 (расширяется в Э9).
+ */
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,

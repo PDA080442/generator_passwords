@@ -37,8 +37,10 @@ test('generate, regenerate, copy: values never reach the network', async ({
 
 test('works offline after load (ФТ-01, НФТ)', async ({ page, context, network }) => {
   await page.goto('/');
-  await context.setOffline(true);
   const result = page.getByTestId('result');
+  // «После загрузки» = после гидратации: пререндер не содержит пароля (ИНВ-16).
+  await expect(result).toBeVisible();
+  await context.setOffline(true);
   const before = (await result.textContent()) ?? '';
   network.secrets.add(before);
   await page.getByRole('spinbutton', { name: 'Длина' }).fill('24');

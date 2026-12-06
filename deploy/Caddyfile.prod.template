@@ -1,13 +1,16 @@
 # Шаблон продакшн-конфигурации (домен и хостинг — О-01). Без секретов.
-# {$SITE_DOMAIN} задаётся окружением.
+# {$SITE_DOMAIN} задаётся окружением. Фронтенд — пререндеренный dist (ADR-031): явный список
+# маршрутов, неизвестный путь — настоящий HTTP 404 (ПР-25.4), без SPA-fallback на index.html.
+# Те же правила повторяет scripts/serve-dist.mjs (по нему идут E2E).
 {$SITE_DOMAIN} {
 	encode zstd gzip
 	log {
+		# Caddy ≥2.8: поля фильтруются в блоке fields; query вырезается целиком.
 		format filter {
-			request>uri query {
-				delete
+			fields {
+				request>uri regexp "\?.*$" ""
+				request>headers delete
 			}
-			request>headers delete
 		}
 	}
 	header {
@@ -27,9 +30,47 @@
 	handle /{$DJANGO_ADMIN_PATH:gp-admin}/* {
 		reverse_proxy backend:8000
 	}
+	# Аналитика (ФТ-26, ADR-032; инструмент — О-04, по умолчанию выключена). Включается вместе
+	# со сборкой фронтенда с VITE_ANALYTICS_ENDPOINT=/stats/api/event. Свой origin — CSP не меняется.
+	# handle /stats/api/event {
+	# 	uri strip_prefix /stats
+	# 	reverse_proxy {$ANALYTICS_UPSTREAM} {
+	# 		header_up -Cookie
+	# 		header_up -Referer
+	# 		header_up -Authorization
+	# 	}
+	# }
+	# Одноразовые ссылки: пустая оболочка без индексации (ФТ-25.4, ПР-25.3).
+	@shell_en path_regexp ^/en/s/[^/]+/?$
+	handle @shell_en {
+		root * /srv/frontend
+		header X-Robots-Tag "noindex, nofollow"
+		rewrite * /en/s/index.html
+		file_server
+	}
+	@shell_ru path_regexp ^/s/[^/]+/?$
+	handle @shell_ru {
+		root * /srv/frontend
+		header X-Robots-Tag "noindex, nofollow"
+		rewrite * /s/index.html
+		file_server
+	}
 	handle {
 		root * /srv/frontend
-		try_files {path} {path}/index.html /index.html
+		try_files {path} {path}/index.html
 		file_server
+	}
+	handle_errors 404 {
+		root * /srv/frontend
+		header X-Robots-Tag "noindex"
+		@en path /en /en/*
+		@ru not path /en /en/*
+		route {
+			rewrite @en /en/404.html
+			rewrite @ru /404.html
+		}
+		file_server {
+			status 404
+		}
 	}
 }

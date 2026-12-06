@@ -9,7 +9,8 @@ import {
   type ReactNode,
 } from 'react';
 import type { SiteConstraints } from '@gp/generator-core';
-import { loadSettings, saveSettings, type Settings } from './settings';
+import { DEFAULTS, loadSettings, saveSettings, type Settings } from './settings';
+import { useHydrated } from '../lib/hydration';
 
 /** Настройки (persist) + состояние вкладки (только память: история, правила сайта, передача значения). */
 interface SettingsCtx {
@@ -59,15 +60,25 @@ export function AppStateProvider({
   children: ReactNode;
   initial?: Settings;
 }) {
-  const [settings, setSettings] = useState<Settings>(() => initial ?? loadSettings());
-  const first = useRef(true);
+  // Пререндер и гидратация — с настройками по умолчанию (как в статическом HTML), сохранённые
+  // настройки читаются сразу после гидратации.
+  const hydrated = useHydrated();
+  const [settings, setSettings] = useState<Settings>(
+    () => initial ?? (hydrated ? loadSettings() : DEFAULTS),
+  );
+  const [loaded, setLoaded] = useState(hydrated || !!initial);
+  // Настройки, прочитанные из хранилища (или стартовые), заново не записываются.
+  const [pristine, setPristine] = useState(settings);
+  if (hydrated && !loaded) {
+    const stored = loadSettings();
+    setLoaded(true);
+    setPristine(stored);
+    setSettings(stored);
+  }
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
+    if (settings === pristine) return;
     saveSettings(settings);
-  }, [settings]);
+  }, [settings, pristine]);
 
   const update = useCallback<SettingsCtx['update']>((section, patch) => {
     setSettings((s) => ({ ...s, [section]: { ...s[section], ...patch } }));

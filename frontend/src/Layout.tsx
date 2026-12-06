@@ -5,6 +5,7 @@ import { CLIPBOARD_CHOICES, clearSiteData, DEFAULTS } from './app/settings';
 import { AppStateProvider, useSession, useSettings } from './app/state';
 import { useEffects } from './app/effects';
 import { PageGuide } from './components/PageGuide';
+import { track } from './app/analytics';
 import { switchLocalePath, useI18n, type MessageKey } from './i18n';
 import { applyTheme, type ThemeChoice } from './theme/theme';
 
@@ -57,6 +58,7 @@ function Switches() {
       <NavLink
         className="lang"
         to={switchLocalePath(pathname, locale === 'en' ? 'ru' : 'en')}
+        onClick={() => track('language_changed', { value: locale === 'en' ? 'ru' : 'en' })}
         lang={locale === 'en' ? 'ru' : 'en'}
       >
         {t('lang.switch')}
@@ -65,7 +67,11 @@ function Switches() {
         <span>{t('switch.theme')}</span>
         <select
           value={ui.theme}
-          onChange={(e) => update('ui', { theme: e.target.value as ThemeChoice })}
+          onChange={(e) => {
+            const value = e.target.value as ThemeChoice;
+            update('ui', { theme: value });
+            track('theme_changed', { value });
+          }}
         >
           <option value="system">{t('switch.theme.system')}</option>
           <option value="light">{t('switch.theme.light')}</option>
@@ -78,7 +84,13 @@ function Switches() {
           role="switch"
           checked={effects.enabled}
           data-testid="effects-switch"
-          onChange={(e) => effects.setEnabled(e.target.checked)}
+          onChange={(e) => {
+            effects.setEnabled(e.target.checked);
+            track('effects_toggled', {
+              state: e.target.checked ? 'on' : 'off',
+              graphics: settings.ui.graphics,
+            });
+          }}
         />
         <span>{t('switch.effects')}</span>
       </label>
@@ -147,8 +159,13 @@ function Switches() {
 }
 
 function Shell() {
-  const { t, href } = useI18n();
+  const { t, href, locale } = useI18n();
+  const { pathname } = useLocation();
   useApplyUi();
+  // page_view: только шаблон маршрута и язык (routePattern убирает query, fragment и id ссылки).
+  useEffect(() => {
+    track('page_view', { lang: locale });
+  }, [pathname, locale]);
   const link = (path: string, key: MessageKey) => (
     <li key={path}>
       <NavLink to={href(path)} end className={({ isActive }) => (isActive ? 'on' : undefined)}>

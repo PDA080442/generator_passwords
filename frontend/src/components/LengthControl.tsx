@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { useClientStyle } from '../lib/hydration';
 import { useI18n } from '../i18n';
 
 /**
@@ -23,6 +24,7 @@ export function LengthControl({
   label: string;
   knob?: boolean;
 }) {
+  const cs = useClientStyle();
   const { t } = useI18n();
   const id = useId();
   const [text, setText] = useState(String(value));
@@ -54,7 +56,7 @@ export function LengthControl({
         <div
           className="knob"
           aria-hidden="true"
-          style={{ ['--a' as string]: `${-135 + (pct * 270) / 100}deg` }}
+          style={cs({ ['--a' as string]: `${-135 + (pct * 270) / 100}deg` })}
         >
           <i />
         </div>
@@ -69,7 +71,7 @@ export function LengthControl({
             step={1}
             value={value}
             aria-label={label}
-            style={{ ['--p' as string]: `${pct}%` }}
+            style={cs({ ['--p' as string]: `${pct}%` })}
             onChange={(e) => {
               setMessage(null);
               onChange(Number(e.target.value));

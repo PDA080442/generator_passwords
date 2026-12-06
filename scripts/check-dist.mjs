@@ -17,12 +17,33 @@ const htmlFiles = [];
 const problems = [];
 for (const file of htmlFiles) {
   const html = readFileSync(file, 'utf8');
-  for (const m of html.matchAll(/<script\b([^>]*)>/gi)) {
-    if (!/\bsrc\s*=/.test(m[1] ?? '')) problems.push(`${file}: inline <script>`);
+  for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+    const attrs = m[1] ?? '';
+    if (/\btype\s*=\s*"application\/ld\+json"/.test(attrs)) {
+      // Неисполняемый блок данных (ФТ-25.5): CSP его не исполняет; проверяем, что это JSON.
+      try {
+        JSON.parse(m[2] ?? '');
+      } catch {
+        problems.push(`${file}: невалидный JSON-LD`);
+      }
+      continue;
+    }
+    if (!/\bsrc\s*=/.test(attrs)) problems.push(`${file}: inline <script>`);
   }
   if (/\son[a-z]+\s*=/i.test(html)) problems.push(`${file}: inline event handler`);
-  for (const m of html.matchAll(/\b(?:src|href)\s*=\s*"(https?:)?\/\/([^"/]+)/gi)) {
-    problems.push(`${file}: external resource ${m[2]}`);
+  // Атрибут style в статическом HTML блокируется CSP `style-src 'self'` (стили из JS — разрешены).
+  if (/<[a-z][^>]*\sstyle\s*=/i.test(html)) problems.push(`${file}: inline style attribute`);
+  // Внешние ресурсы, которые браузер загрузит сам (ИНВ-09). Ссылки <a href> и
+  // <link rel="canonical|alternate"> — не загрузки.
+  const loads = [
+    ...html.matchAll(/<(?:script|img|iframe|source|video|audio)\b[^>]*\bsrc\s*=\s*"([^"]*)"/gi),
+    ...[...html.matchAll(/<link\b([^>]*)>/gi)]
+      .filter((l) => !/\brel\s*=\s*"(canonical|alternate)"/i.test(l[1] ?? ''))
+      .map((l) => (l[1] ?? '').match(/\bhref\s*=\s*"([^"]*)"/) ?? [null, '']),
+  ];
+  for (const m of loads) {
+    const ext = /^(?:https?:)?\/\/([^/]+)/i.exec(m[1] ?? '');
+    if (ext) problems.push(`${file}: external resource ${ext[1]}`);
   }
 }
 

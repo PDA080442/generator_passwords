@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useClientStyle } from '../lib/hydration';
 import { estimateScenarios, formatDuration } from '@gp/generator-core';
 import { useI18n, type MessageKey } from '../i18n';
 import { useEffects } from '../app/effects';
@@ -21,6 +22,7 @@ export function scalePercent(log10Seconds: number): number {
 
 /** Сценарии перебора (ФТ-09.2–09.5, ФТ-16.2): числа из одной константы ядра, с оговоркой. */
 export function Scenarios({ bits, pulse = 0 }: { bits: number | null; pulse?: number }) {
+  const cs = useClientStyle();
   const { t, locale } = useI18n();
   const fx = useEffects();
   const theme = useResolvedTheme();
@@ -56,13 +58,13 @@ export function Scenarios({ bits, pulse = 0 }: { bits: number | null; pulse?: nu
           {rows.map((r) => (
             <div className="bar" key={r.id}>
               <span>{t(`scen.short.${r.id}` as MessageKey)}</span>
-              <i style={{ width: `${Math.max(1.5, scalePercent(r.log10Seconds))}%` }} />
+              <i style={cs({ width: `${Math.max(1.5, scalePercent(r.log10Seconds))}%` })} />
             </div>
           ))}
           <div ref={attach} className="pixi" />
           <div className="bar-scale">
-            <span style={{ left: `${(YEAR_LOG / SCALE_STEPS) * 100}%` }}>{t('scen.year')}</span>
-            <span style={{ left: `${(UNIVERSE_LOG / SCALE_STEPS) * 100}%` }}>
+            <span style={cs({ left: `${(YEAR_LOG / SCALE_STEPS) * 100}%` })}>{t('scen.year')}</span>
+            <span style={cs({ left: `${(UNIVERSE_LOG / SCALE_STEPS) * 100}%` })}>
               {t('scen.universe')}
             </span>
           </div>

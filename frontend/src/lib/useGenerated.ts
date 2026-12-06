@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { CoreError, type Generated, type RandomSource } from '@gp/generator-core';
 import type { Engine } from './engine';
 import { useSession } from '../app/state';
+import { useHydrated } from './hydration';
 
 interface Out {
   result: Generated | null;
@@ -27,11 +28,14 @@ function run(e: Engine, source?: RandomSource): Out {
  */
 export function useGenerated(engine: Engine, mode: string, key: string) {
   const { historyEnabled, addHistory } = useSession();
-  const [out, setOut] = useState<Out>(() => run(engine));
+  // До гидратации значения нет (плейсхолдер): пререндер не генерирует пароли (ИНВ-16, ФТ-25.2).
+  const hydrated = useHydrated();
+  const [out, setOut] = useState<Out | null>(() => (hydrated ? run(engine) : null));
   const [prevKey, setPrevKey] = useState(key);
+  if (hydrated && out === null) setOut(run(engine));
   /** Номер генерации — только для анимации сцен (поворот дисков); с паролем не связан. */
   const [seq, setSeq] = useState(0);
-  if (key !== prevKey) {
+  if (hydrated && key !== prevKey) {
     // «Подстройка состояния при смене пропсов» (react.dev): без лишнего эффекта и кадра со старым значением.
     setPrevKey(key);
     setOut(run(engine));
@@ -48,10 +52,11 @@ export function useGenerated(engine: Engine, mode: string, key: string) {
 
   const recorded = useRef<Generated | null>(null);
   useEffect(() => {
-    if (!historyEnabled || !out.result || recorded.current === out.result) return;
-    recorded.current = out.result;
-    addHistory(out.result.value, mode);
-  }, [out.result, historyEnabled, addHistory, mode]);
+    const r = out?.result;
+    if (!historyEnabled || !r || recorded.current === r) return;
+    recorded.current = r;
+    addHistory(r.value, mode);
+  }, [out?.result, historyEnabled, addHistory, mode]);
 
-  return { result: out.result, error: out.error, regenerate, seq };
+  return { result: out?.result ?? null, error: out?.error ?? null, regenerate, seq };
 }

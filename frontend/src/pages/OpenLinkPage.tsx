@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { track } from '../app/analytics';
 import { useParams } from 'react-router';
 import { useClipboard } from '../app/clipboard';
 import { Card, Colorized, Notice } from '../components/ui';
@@ -67,6 +68,7 @@ export default function OpenLinkPage() {
       const secret = await decryptSecret(key, r.iv, r.ciphertext);
       keyRef.current = null;
       setState({ s: 'opened', secret, burn: r.burn_after_read });
+      track('secure_link_opened', {});
     } catch (e) {
       setState({ s: 'gone', code: e instanceof ApiError ? e.code : 'decrypt' });
     }

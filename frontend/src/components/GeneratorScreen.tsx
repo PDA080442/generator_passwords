@@ -5,6 +5,8 @@ import { decodeSettingsLink, SettingsLinkError, type Settings } from '../app/set
 import { useI18n, type MessageKey } from '../i18n';
 import { buildEngine, cachedWordlist, loadWordlist, type Mode } from '../lib/engine';
 import { environmentProblem } from '../lib/env';
+import { track } from '../app/analytics';
+import { useHydrated } from '../lib/hydration';
 import { useGenerated } from '../lib/useGenerated';
 import { BulkCard } from './BulkCard';
 import { HistoryCard } from './HistoryCard';
@@ -38,7 +40,14 @@ function readSettingsLink(): LinkRead {
 function useSettingsLink(mode: Mode): string | null {
   const { replace, settings } = useSettings();
   const { t } = useI18n();
-  const [link, setLink] = useState(readSettingsLink);
+  // `#s=` читается только после гидратации (в пререндере фрагмента нет).
+  const hydrated = useHydrated();
+  const [link, setLink] = useState<LinkRead>(() => (hydrated ? readSettingsLink() : null));
+  const [linkChecked, setLinkChecked] = useState(hydrated);
+  if (hydrated && !linkChecked) {
+    setLinkChecked(true);
+    setLink(readSettingsLink());
+  }
   useEffect(() => {
     const onHash = () => {
       const next = readSettingsLink();
@@ -133,7 +142,11 @@ export function GeneratorScreen({
           result={env ? null : result}
           error={wlError ?? error ?? engine.error}
           estimate={engine.estimate}
-          onRegenerate={regenerate}
+          onRegenerate={() => {
+            regenerate();
+            track('generate', { mode });
+          }}
+          onCopy={() => track('copy', { mode })}
           {...(contrib ? { caption: contrib } : {})}
           onShown={setShown}
           onValue={setValue}
@@ -148,7 +161,14 @@ export function GeneratorScreen({
           spin={seq}
         />
         <Scenarios bits={shown?.bits ?? null} pulse={seq} />
-        {env ? null : <RitualCard onApply={regenerate} />}
+        {env ? null : (
+          <RitualCard
+            onApply={(source) => {
+              regenerate(source);
+              track('generate', { mode });
+            }}
+          />
+        )}
         {mode === 'password' ? <RulesCard /> : null}
         <LayoutCard value={value} />
         <HistoryCard />

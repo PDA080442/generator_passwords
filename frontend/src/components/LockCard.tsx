@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useClientStyle } from '../lib/hydration';
 import { formatNumber, useI18n } from '../i18n';
 import { useEffects } from '../app/effects';
 import { useResolvedTheme } from '../app/useTheme';
@@ -24,6 +25,7 @@ export function LockCard({
   bits: number | null;
   spin: number;
 }) {
+  const cs = useClientStyle();
   const { t, locale } = useI18n();
   const fx = useEffects();
   const theme = useResolvedTheme();
@@ -68,9 +70,9 @@ export function LockCard({
       >
         {!live ? (
           <div className={`host cyl${fx.animate ? '' : ' still'}`}>
-            <div className="cyl-body" style={{ ['--n' as string]: n }}>
+            <div className="cyl-body" style={cs({ ['--n' as string]: n })}>
               {Array.from({ length: n }, (_, i) => (
-                <i key={i} style={{ ['--i' as string]: i }} />
+                <i key={i} style={cs({ ['--i' as string]: i })} />
               ))}
             </div>
           </div>

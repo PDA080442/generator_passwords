@@ -543,7 +543,7 @@ export const en: Record<MessageKey, string> = {
     'The web server and the application keep technical logs: method, page path without parameters and without the # fragment, status code, time. Rate-limit counters keyed by IP address protect against brute force and live for at most a day. How the web server logs handle IP addresses, truncation and retention (target: 7–30 days) will be fixed after the hosting is chosen.',
   'info.privacy.analytics.h': 'Analytics',
   'info.privacy.analytics.p':
-    'There are no third-party trackers. If self-hosted analytics is added, it will use no cookies, no persistent identifiers and no IP addresses, only anonymous events from an approved list. The tool has not been chosen yet (О-04).',
+    'There are no third-party trackers. The site may enable self-hosted analytics on its own server; it is off by default and the tool has not been approved yet (О-04; the proposal is Plausible Community Edition). When enabled: no cookies and no persistent identifiers; only events from an approved list (page opened, password created, result copied and so on) without the values themselves, settings or the link address — only the page template and language are sent. To count daily visits the tool computes a hash of the IP address and browser string with a salt that is deleted every 24 hours; the IP address and browser string themselves are not stored. If your browser sends a Do Not Track or Global Privacy Control signal, no events are sent.',
   'info.privacy.rights.h': 'Your rights and contact',
   'info.privacy.rights.p':
     'The site requires no registration and does not ask for your name, email or phone. You delete the settings in your browser yourself with the “Reset all site data” button. How to contact the operator will be stated in the final version (О-12, О-14). Security issues can be reported privately via GitHub; see [SECURITY.md](https://github.com/PDA080442/generator_passwords/blob/main/SECURITY.md).',
@@ -657,4 +657,5 @@ export const en: Record<MessageKey, string> = {
     'Each rule card must rely on an official source with a verification date. Until such cards are verified we do not publish them rather than make them up.',
   'guide.siteRules.q2': 'Is the requirements text sent anywhere?',
   'guide.siteRules.a2': 'No, parsing runs in the browser.',
+  'og.imageAlt': 'Password generator: passwords, passphrases and PINs generated in your browser',
 };

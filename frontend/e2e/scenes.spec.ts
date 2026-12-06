@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures/network-invariant';
+import { ANALYTICS_PATH, expect, test } from './fixtures/network-invariant';
 import type { Page } from '@playwright/test';
 
 /** Э5: сцены Three.js/Pixi.js (ФТ-16) и ритуал (ФТ-20). */
@@ -195,7 +195,15 @@ test('ПР-20.4: ritual gesture stays in memory: no requests, no storage, same e
   // ИНВ-10: оценка энтропии та же.
   await expect(lock(page)).toHaveAttribute('data-bits', bitsBefore!);
   // Во время ритуала — только загрузка собственных JS-чанков (без тел запросов).
+  // Единственное исключение — событие `generate` из allowlist (проверяется фикстурой, ПР-26.1).
   for (const r of network.requests.slice(mark)) {
+    if (new URL(r.url()).pathname === ANALYTICS_PATH) {
+      expect(JSON.parse(r.postData() ?? '{}')).toMatchObject({
+        name: 'generate',
+        props: { mode: 'password' },
+      });
+      continue;
+    }
     expect(r.method()).toBe('GET');
     expect(new URL(r.url()).pathname).toMatch(/^\/assets\/.+\.js$/);
   }

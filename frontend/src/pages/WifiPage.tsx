@@ -1,4 +1,5 @@
 import { useId, useMemo, useState } from 'react';
+import { track } from '../app/analytics';
 import {
   CoreError,
   PRESETS,
@@ -191,7 +192,14 @@ export default function WifiPage() {
                 ) : null}
               </dl>
               <div className="chips noprint">
-                <button type="button" className="btn small" onClick={() => window.print()}>
+                <button
+                  type="button"
+                  className="btn small"
+                  onClick={() => {
+                    track('wifi_card_created', {});
+                    window.print();
+                  }}
+                >
                   {t('wifi.print')}
                 </button>
                 {security !== 'nopass' && password ? (

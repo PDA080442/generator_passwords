@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { track, ttlBucket } from '../app/analytics';
 import { useClipboard } from '../app/clipboard';
 import { useSession } from '../app/state';
 import { Card, Notice } from '../components/ui';
@@ -60,6 +61,10 @@ export default function SharePage() {
         expiresAt: res.expires_at,
       });
       setSecret('');
+      track('secure_link_created', {
+        mode: separate ? 'separate-key' : 'one-link',
+        ttl: ttlBucket(ttl),
+      });
     } catch (e) {
       const code =
         e instanceof ApiError

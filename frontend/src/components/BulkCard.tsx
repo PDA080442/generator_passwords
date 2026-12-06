@@ -6,6 +6,7 @@ import { useI18n } from '../i18n';
 import { downloadText, exportFileName } from '../lib/download';
 import { errorText } from '../lib/errors';
 import { Card, Colorized, Notice } from './ui';
+import { countBucket, track } from '../app/analytics';
 
 const CHUNK = 50;
 
@@ -155,11 +156,12 @@ export function BulkCard({
               type="button"
               className="btn small"
               data-testid="bulk-download"
-              onClick={() =>
-                format === 'csv'
-                  ? downloadText(exportFileName('csv'), toCsv(values), 'text/csv;charset=utf-8')
-                  : downloadText(exportFileName('txt'), toTxt(values), 'text/plain;charset=utf-8')
-              }
+              onClick={() => {
+                if (format === 'csv')
+                  downloadText(exportFileName('csv'), toCsv(values), 'text/csv;charset=utf-8');
+                else downloadText(exportFileName('txt'), toTxt(values), 'text/plain;charset=utf-8');
+                track('bulk_export', { format, count: countBucket(values.length) });
+              }}
             >
               {t('bulk.download', { f: format.toUpperCase() })}
             </button>

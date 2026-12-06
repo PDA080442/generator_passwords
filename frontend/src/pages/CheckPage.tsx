@@ -1,4 +1,5 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { track } from '../app/analytics';
 import { HibpError, LIMITS, checkPwnedPassword, type FetchLike } from '@gp/generator-core';
 import { LayoutPreview } from '../components/LayoutCard';
 import { Scenarios } from '../components/Scenarios';
@@ -49,11 +50,20 @@ export default function CheckPage() {
   const online = useOnline();
   const check = useCheck(true);
   const result = value && check ? check(value) : null;
+  // Событие «проверка запущена» — один раз за визит, без значения и результата (Приложение В).
+  const hasValue = value !== '';
+  const sent = useRef(false);
+  useEffect(() => {
+    if (!hasValue || sent.current) return;
+    sent.current = true;
+    track('check_run', {});
+  }, [hasValue]);
 
   const runHibp = async () => {
     if (!value || tries >= MAX_HIBP_TRIES) return;
     setTries((n) => n + 1);
     setHibp({ state: 'busy' });
+    track('hibp_check_run', {});
     try {
       const count = await checkPwnedPassword(value, {
         fetch: window.fetch.bind(window) as unknown as FetchLike,

@@ -26,6 +26,7 @@ backend/media/
 # --- Node / фронт ---
 node_modules/
 dist/
+dist-ssr/
 build/
 coverage/
 .vite/

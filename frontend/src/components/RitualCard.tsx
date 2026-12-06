@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useClientStyle } from '../lib/hydration';
 import {
   RITUAL_TARGET_SAMPLES,
   RitualPool,
@@ -29,6 +30,7 @@ type MotionCtor = typeof DeviceMotionEvent & { requestPermission?: () => Promise
  * Оценка стойкости от жеста не меняется (ИНВ-10). Никогда не включается сам (ФТ-20.4).
  */
 export function RitualCard({ onApply }: { onApply: (source: RandomSource) => void }) {
+  const cs = useClientStyle();
   const { t } = useI18n();
   const fx = useEffects();
   const theme = useResolvedTheme();
@@ -178,7 +180,7 @@ export function RitualCard({ onApply }: { onApply: (source: RandomSource) => voi
               target: RITUAL_TARGET_SAMPLES,
             })}
           >
-            <i style={{ width: `${pct}%` }} />
+            <i style={cs({ width: `${pct}%` })} />
           </div>
           <div className="acts-row">
             <button
