@@ -1,0 +1,24 @@
+# Шаблон карточки. Скопируйте в <slug>.yml (имя файла = slug) и заполните ВСЕ поля по официальному источнику.
+# Файлы с префиксом "_" загрузчик пропускает.
+slug: example-service
+service_name_ru: Пример сервиса
+service_name_en: Example service
+service_url: https://example.com
+rule:
+  minLength: 8
+  maxLength: 64
+  required: [lower, upper, digit] # из: lower, upper, digit, special
+  allowedSpecials: '!@#$%^&*'
+  # forbiddenChars: ''
+  # maxConsecutive: 2
+  # noSpaces: true
+  # asciiOnly: true
+  notes: ''
+source_url: https://example.com/help/password # официальная страница регистрации/смены пароля/справки
+source_quote: >-
+  Дословная цитата ограничений со страницы источника.
+source_attachment: null # путь к скриншоту в docs/site-rules/attachments/, если есть
+verified_on: '2026-01-01' # дата ручной проверки, ГГГГ-ММ-ДД, не в будущем
+verified_by: Имя проверившего
+manual_test: >-
+  Пароль, сгенерированный с этими настройками, принят формой сервиса (дата, без самого пароля).

@@ -12,7 +12,8 @@
 	handle /api/* {
 		reverse_proxy backend:8000
 	}
-	handle /admin/* {
+	# Админка — по секретному пути DJANGO_ADMIN_PATH (ADR-019); /admin/ не проксируется.
+	handle /{$DJANGO_ADMIN_PATH:gp-admin}/* {
 		reverse_proxy backend:8000
 	}
 	handle {

@@ -20,7 +20,9 @@ services:
       DJANGO_ENV: dev
       DATABASE_URL: postgres://gp:gp@db:5432/gp
       DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,backend
-    command: sh -c "python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8000"
+      DJANGO_ADMIN_PATH: gp-admin
+      DJANGO_NUM_PROXIES: 1
+    command: sh -c "python manage.py migrate --noinput && python manage.py createcachetable && python manage.py load_site_rules && python manage.py runserver 0.0.0.0:8000"
     volumes:
       - ./backend:/app
     depends_on:

@@ -17,3 +17,10 @@ API и SPA отдаются с одного origin (`/api/` за обратны�
 
 ## Последствия
 - Тест OpenAPI-схемы проверяет отсутствие полей пароля, ключа, fragment, префикса хеша (ИНВ-02, ИНВ-12).
+
+## Реализация ДТ-15 / ДТ-16 (Э3) — предложение, ждёт решения владельца
+- Middleware `ApiResponseHardeningMiddleware` удаляет любые `Set-Cookie` на `/api/`; публичные эндпоинты
+  без сессий и CSRF (DRF: `DEFAULT_AUTHENTICATION_CLASSES = []`). Тест
+  `test_api_responses_never_set_cookies`.
+- `django-cors-headers` не подключён: SPA и API на одном origin (Caddy: `/api/*` → backend, остальное — SPA).
+- Админка доступна только по `DJANGO_ADMIN_PATH` и использует сессии Django; путь проксируется отдельно.
