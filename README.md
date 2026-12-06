@@ -13,7 +13,7 @@ packages/generator-core/  TS-ядро: CSPRNG, наборы символов, п
 frontend/                 React SPA на Vite + TypeScript
 backend/                  Django + DRF + PostgreSQL (справочник правил сайтов, одноразовые ссылки, health)
 docs/                     ADR (docs/adr), спецификации, инвентаризация данных, runbook
-deploy/                   шаблоны конфигов (без секретов)
+deploy/                   прод-шаблоны: Caddy, compose, Dockerfile, бэкапы, env-шаблоны (без секретов)
 legacy/                   старое Tkinter-приложение — не развивается
 ```
 

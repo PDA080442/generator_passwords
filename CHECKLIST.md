@@ -528,8 +528,8 @@
 - [ ] Строгая CSP: ориентир `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`. Начать с `Content-Security-Policy-Report-Only`, затем включить. `connect-src`: `'self'` плюс хост Pwned Passwords API (прямая проверка утечек) и, если нужно, origin своей аналитики. Больше ничего. Зафиксировать в ADR.
 - [ ] `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy` (камера, микрофон, геолокация выключены; `clipboard-write` только self, если нужно), `Cross-Origin-Opener-Policy: same-origin`, `X-Frame-Options: DENY`.
 - [ ] CORS: whitelist конкретных origin (`django-cors-headers`), без `*`, без `CORS_ALLOW_ALL_ORIGINS`; credentials — только если реально нужны.
-- [ ] Кэширование: страницы открытия одноразовых ссылок и любые ответы, где мог бы оказаться секрет, — `Cache-Control: no-store`; статика — `immutable` с хэшами в имени.
-- [ ] Rate limiting: API создания одноразовых ссылок и общие эндпоинты (nginx и/или DRF throttling). Своего прокси HIBP нет.
+- [x] Кэширование: страницы открытия одноразовых ссылок и любые ответы, где мог бы оказаться секрет, — `Cache-Control: no-store`; статика — `immutable` с хэшами в имени.
+- [x] Rate limiting: API создания одноразовых ссылок и общие эндпоинты (nginx и/или DRF throttling). Своего прокси HIBP нет.
 - [ ] Проверка securityheaders.com / Mozilla Observatory — как шаг перед запуском и периодически.
 
 ---
@@ -542,7 +542,7 @@
 - [ ] `python manage.py check --deploy` в CI — без предупреждений.
 - [ ] Логирование: фильтр, отсекающий тела запросов и чувствительные параметры; запрет логировать пароли, ключи, fragment, префиксы HIBP, шифртексты в открытых логах; Sentry/аналог с `send_default_pii=False` и scrubbing.
 - [ ] Админка Django: не на шаблонном `/admin/`, доступ по VPN / IP-allowlist / 2FA; отдельная учётка с минимальными правами. Админка — для справочников и правил сайтов, не для просмотра секретов (секретов в открытом виде там быть не должно).
-- [ ] PostgreSQL: пользователь приложения без `SUPERUSER`, отдельный пользователь для миграций; TLS к БД; порт БД не торчит наружу.
+- [x] PostgreSQL: пользователь приложения без `SUPERUSER`, отдельный пользователь для миграций; TLS к БД; порт БД не торчит наружу.
 - [ ] Модель одноразовых ссылок: только id, шифртекст, срок, статус; **нет** поля для ключа и открытого пароля. Миграции это подтверждают.
 - [ ] Миграции в git, ревью каждой, план отката / бэкап до применения в проде; не применять в проде без бэкапа.
 - [ ] Бэкапы PostgreSQL по расписанию, шифрование бэкапов, срок хранения, **проверка восстановления** хотя бы один раз до запуска.
