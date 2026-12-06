@@ -7,8 +7,19 @@
     <meta name="color-scheme" content="light dark" />
     <title>Генератор паролей</title>
     <meta name="description" content="Генератор паролей, парольных фраз и PIN прямо в браузере." />
+    <script src="/theme-init.js"></script>
   </head>
   <body>
+    <noscript>
+      <p>
+        Для генерации нужен JavaScript: пароль создаётся только в вашем браузере, сервер его не
+        видит. Включите JavaScript и обновите страницу.
+      </p>
+      <p lang="en">
+        JavaScript is required: passwords are generated only in your browser. Please enable
+        JavaScript and reload.
+      </p>
+    </noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

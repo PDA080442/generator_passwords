@@ -1,17 +1,11 @@
 import { useEffect } from 'react';
 import { useI18n, type MessageKey } from '../i18n';
 
-interface Props {
-  titleKey: MessageKey;
-  indexable: boolean;
-}
-
-/** Пустая страница-заглушка маршрута (Э1). Экраны наполняются в Э4. */
-export default function Page({ titleKey, indexable }: Props) {
+/** Заголовок, язык и robots страницы. Только статические строки; пароль сюда не попадает (ИНВ-04). */
+export function usePageMeta(titleKey: MessageKey, indexable: boolean): void {
   const { t, locale } = useI18n();
   useEffect(() => {
-    // Только статический заголовок страницы; пароль сюда не попадает никогда (ИНВ-04).
-    document.title = t(titleKey);
+    document.title = `${t(titleKey)} — ${t('app.title')}`;
     document.documentElement.lang = locale;
     let robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
     if (!indexable) {
@@ -25,5 +19,4 @@ export default function Page({ titleKey, indexable }: Props) {
       robots.remove();
     }
   }, [t, titleKey, indexable, locale]);
-  return <h1>{t(titleKey)}</h1>;
 }

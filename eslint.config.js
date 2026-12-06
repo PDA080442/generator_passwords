@@ -87,6 +87,29 @@ export default tseslint.config(
     },
   },
   {
+    // Р-01 / ИНВ-04: в хранилища браузера пишет только модуль настроек (и только настройки).
+    files: ['frontend/src/**/*.{ts,tsx}'],
+    ignores: ['frontend/src/app/settings.ts'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        { name: 'localStorage', message: 'Р-01: только app/settings.ts (и только настройки).' },
+        { name: 'sessionStorage', message: 'ИНВ-04: секреты не пишутся в хранилища.' },
+        { name: 'indexedDB', message: 'ИНВ-04: секреты не пишутся в хранилища.' },
+      ],
+      'no-restricted-properties': [
+        'error',
+        ...noInsecureRandom,
+        { object: 'window', property: 'localStorage', message: 'Р-01: только app/settings.ts.' },
+        { object: 'window', property: 'sessionStorage', message: 'ИНВ-04.' },
+      ],
+    },
+  },
+  {
+    files: ['frontend/public/**/*.js'],
+    languageOptions: { sourceType: 'script' },
+  },
+  {
     files: ['scripts/**/*.mjs'],
     rules: { 'no-console': 'off' },
   },

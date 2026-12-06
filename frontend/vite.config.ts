@@ -18,6 +18,14 @@ export default defineConfig({
     // Dev: /api проксируется на Django — тот же origin, CORS не нужен (ДТ-16).
     proxy: { '/api': { target: process.env.VITE_API_PROXY ?? 'http://127.0.0.1:8000' } },
   },
+  // E2E проверяет сборку под той же строгой CSP, что и прод (НФТ-БЕЗ-03, deploy/Caddyfile.prod.template).
+  preview: {
+    headers: {
+      'Content-Security-Policy':
+        "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.pwnedpasswords.com; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'",
+      'Referrer-Policy': 'no-referrer',
+    },
+  },
   test: {
     environment: 'jsdom',
     include: ['test/**/*.test.{ts,tsx}'],
