@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures/base';
 import { ROUTE_PATHS } from '../src/routePaths';
 
 /**
@@ -44,7 +45,11 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(failures).toEqual([]);
     });
 
-    test('axe: /s/:id shell (active link, separate-key form) RU and EN', async ({ page }) => {
+    test('axe: /s/:id shell (active link, separate-key form) RU and EN', async ({
+      page,
+      browserName,
+    }) => {
+      test.skip(browserName === 'firefox', 'Playwright Firefox crashes under axe here (see below)');
       await page.route('**/api/v1/secure-links/a11y/meta/', (r) =>
         r.fulfill({
           json: { status: 'active', expires_at: '2030-01-01T00:00:00Z', burn_after_read: true },

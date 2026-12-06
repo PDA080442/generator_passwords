@@ -1,4 +1,5 @@
-import { test as base, expect, type Request } from '@playwright/test';
+import { type Request } from '@playwright/test';
+import { test as base, expect } from './base';
 import { sanitizeEvent } from '../../src/app/analytics-events';
 import { ROUTE_PATHS } from '../../src/routePaths';
 

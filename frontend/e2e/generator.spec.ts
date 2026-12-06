@@ -85,6 +85,7 @@ test('pasted site rules are parsed locally', async ({ page, network }) => {
   network.secrets.add('Канарейка-7731');
   network.secrets.add(encodeURIComponent('Канарейка-7731'));
   await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-hydrated', '1');
   await page.getByLabel(/Вставьте текст требований/).fill(text);
   await page.getByRole('button', { name: 'Разобрать' }).click();
   await expect(page.getByTestId('rules-unrecognized')).toContainText('Канарейка-7731');

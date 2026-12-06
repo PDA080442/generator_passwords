@@ -1,5 +1,5 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures/base';
 
 /**
  * Э9.5, ПР-16.5: память после циклов навигации (headless Chrome, CDP). Снимки DOM трассировки

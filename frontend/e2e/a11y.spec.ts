@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures/base';
 import { allowClipboard } from './fixtures/clipboard';
 
 // ТСТ-09: axe-core на основных маршрутах в обеих темах.

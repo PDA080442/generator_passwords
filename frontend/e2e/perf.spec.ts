@@ -1,5 +1,5 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures/base';
 
 /**
  * Э9.5 (ПР-12.5, ТСТ-10, НФТ-ПР): массовая генерация 1000 при активной сцене, длинные задачи и
